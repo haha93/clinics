@@ -1,0 +1,67 @@
+# Local infrastructure only. The apps run on the host with `pnpm dev`.
+# Every port is bound to 127.0.0.1 because none of this is hardened.
+name: clinics
+
+services:
+  mongo:
+    image: mongo:8.0
+    command: ['mongod', '--replSet', 'rs0', '--bind_ip_all']
+    ports: ['127.0.0.1:27017:27017']
+    volumes: ['mongo-data:/data/db']
+    healthcheck:
+      # Starts the replica set on first run, then reports healthy once this node is primary.
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - |
+          try { rs.status() } catch (e) {
+            rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'localhost:27017' }] })
+          }
+          quit(db.hello().isWritablePrimary ? 0 : 1)
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  keycloak:
+    image: keycloak/keycloak:26.8.2
+    command: ['start-dev', '--import-realm']
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:?run "pnpm setup:env" first}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?run "pnpm setup:env" first}
+      # Filled into infra/keycloak/clinic-realm.json during the import.
+      DEMO_RECEPTIONIST_PASSWORD: ${DEMO_RECEPTIONIST_PASSWORD:?run "pnpm setup:env" first}
+      DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:?run "pnpm setup:env" first}
+      KC_HOSTNAME: http://localhost:8081
+      KC_HEALTH_ENABLED: 'true'
+    ports: ['127.0.0.1:8081:8080']
+    # No volume: the realm is imported afresh whenever the container is recreated.
+    volumes: ['./infra/keycloak:/opt/keycloak/data/import:ro']
+    healthcheck:
+      # The image has no curl, so ask the health endpoint through bash.
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 &&
+          grep -q '200 OK' <&3
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  pubsub:
+    image: gcr.io/google.com/cloudsdktool/google-cloud-cli:596.0.1-emulators
+    command: ['gcloud', 'beta', 'emulators', 'pubsub', 'start', '--host-port=0.0.0.0:8085', '--project=clinic-local']
+    ports: ['127.0.0.1:8085:8085']
+    healthcheck:
+      test: ['CMD', 'bash', '-c', 'exec 3<>/dev/tcp/127.0.0.1/8085']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  mongo-data:

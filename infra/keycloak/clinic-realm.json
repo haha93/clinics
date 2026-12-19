@@ -1,0 +1,78 @@
+{
+  "realm": "clinic",
+  "enabled": true,
+  "displayName": "Clinic Desk",
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 300,
+  "roles": {
+    "realm": [
+      { "name": "RECEPTIONIST", "description": "Registers patients and manages appointments" },
+      { "name": "ADMIN", "description": "Everything a receptionist can do, plus doctor schedules, time off and notifications" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "clinic-web",
+      "name": "Clinic Desk web app",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:5173/*"],
+      "webOrigins": ["http://localhost:5173"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5173/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "clinic-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "clinic-api", "access.token.claim": "true", "id.token.claim": "false" }
+        }
+      ]
+    },
+    {
+      "clientId": "clinic-local-cli",
+      "name": "Local development and tests only (password grant)",
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "clinic-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "clinic-api", "access.token.claim": "true", "id.token.claim": "false" }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "id": "5b0d9d0e-5f0b-4c57-9a35-0f6f3f1c1a01",
+      "username": "priya.nair",
+      "enabled": true,
+      "email": "priya.nair@clinic.example",
+      "emailVerified": true,
+      "firstName": "Priya",
+      "lastName": "Nair",
+      "credentials": [{ "type": "password", "value": "${DEMO_RECEPTIONIST_PASSWORD}" }],
+      "realmRoles": ["RECEPTIONIST"]
+    },
+    {
+      "id": "5b0d9d0e-5f0b-4c57-9a35-0f6f3f1c1a02",
+      "username": "neha.joshi",
+      "enabled": true,
+      "email": "neha.joshi@clinic.example",
+      "emailVerified": true,
+      "firstName": "Neha",
+      "lastName": "Joshi",
+      "credentials": [{ "type": "password", "value": "${DEMO_ADMIN_PASSWORD}" }],
+      "realmRoles": ["ADMIN"]
+    }
+  ]
+}

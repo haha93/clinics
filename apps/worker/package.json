@@ -1,0 +1,22 @@
+{
+  "name": "@clinic/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file=../../.env src/main.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node --env-file=../../.env dist/main.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "topology": "tsx --env-file=../../.env src/topology.cli.ts"
+  },
+  "dependencies": {
+    "@clinic/contracts": "workspace:*",
+    "@google-cloud/pubsub": "^6.5.2",
+    "mongodb": "^7.10.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.23.16"
+  }
+}

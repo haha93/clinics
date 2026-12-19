@@ -1,0 +1,379 @@
+# The agreed API between apps/web and apps/api. Edit this file first, then run `pnpm codegen`.
+#
+# Roles: each operation says who may call it. ADMIN may call everything.
+# Errors: expected failures are GraphQL errors. Codes and shapes are in src/errors.ts.
+
+"An instant, ISO 8601 in UTC, for example 2026-12-21T04:30:00.000Z."
+scalar DateTime
+
+"A calendar date in the clinic time zone, YYYY-MM-DD."
+scalar LocalDate
+
+"A wall-clock time in the clinic time zone, HH:mm on a 24-hour clock."
+scalar LocalTime
+
+enum Role {
+  RECEPTIONIST
+  ADMIN
+}
+
+enum Weekday {
+  MON
+  TUE
+  WED
+  THU
+  FRI
+  SAT
+  SUN
+}
+
+"A past BOOKED appointment stays BOOKED. Showing it as Completed is up to the client."
+enum AppointmentStatus {
+  BOOKED
+  CANCELLED
+}
+
+enum SlotStatus {
+  FREE
+  BOOKED
+  "Covered by the doctor's time off."
+  UNAVAILABLE
+  PAST
+}
+
+enum NotificationType {
+  APPOINTMENT_BOOKED
+  APPOINTMENT_RESCHEDULED
+  APPOINTMENT_CANCELLED
+}
+
+enum SortDirection {
+  ASC
+  DESC
+}
+
+type Query {
+  "The signed-in person. RECEPTIONIST, ADMIN."
+  me: Me!
+
+  "Time zone and booking limits, so clients do not hard-code them. RECEPTIONIST, ADMIN."
+  clinic: ClinicSettings!
+
+  """
+  Sorted by last name, then first name. RECEPTIONIST, ADMIN.
+  `search` is a case-insensitive match on first or last name, or a whole patient code.
+  """
+  patients(search: String, page: Int = 1, pageSize: Int = 10): PatientPage!
+
+  "Null when there is no such patient. RECEPTIONIST, ADMIN."
+  patient(id: ID!): Patient
+
+  "Active doctors, sorted by name. RECEPTIONIST, ADMIN."
+  doctors: [Doctor!]!
+
+  "Null when there is no such doctor. RECEPTIONIST, ADMIN."
+  doctor(id: ID!): Doctor
+
+  """
+  One entry per date, in order, including dates without slots. RECEPTIONIST, ADMIN.
+  Without `from` and `to` it covers the whole booking window. Dates outside the window are left out.
+  """
+  doctorAvailability(doctorId: ID!, from: LocalDate, to: LocalDate): [DayAvailability!]!
+
+  "Time off from today onwards, soonest first. ADMIN."
+  doctorUnavailability(doctorId: ID!): [DoctorUnavailability!]!
+
+  "Preview: the appointments that markDoctorUnavailable would cancel for the same input. ADMIN."
+  appointmentsAffectedByUnavailability(input: MarkDoctorUnavailableInput!): [Appointment!]!
+
+  "Sorted by start time. RECEPTIONIST, ADMIN."
+  appointments(
+    filter: AppointmentFilter
+    sort: SortDirection = ASC
+    page: Int = 1
+    pageSize: Int = 10
+  ): AppointmentPage!
+
+  "Null when there is no such appointment. RECEPTIONIST, ADMIN."
+  appointment(id: ID!): Appointment
+
+  "Newest first. ADMIN."
+  notifications(type: NotificationType, page: Int = 1, pageSize: Int = 10): NotificationPage!
+}
+
+type Mutation {
+  """
+  RECEPTIONIST, ADMIN.
+  Errors: VALIDATION_FAILED, including ALREADY_REGISTERED on `email` or `phone`.
+  """
+  registerPatient(input: RegisterPatientInput!): Patient!
+
+  """
+  RECEPTIONIST, ADMIN.
+  Errors: PATIENT_NOT_FOUND, DOCTOR_NOT_FOUND, SLOT_NOT_AVAILABLE, SLOT_ALREADY_BOOKED,
+  PATIENT_ALREADY_HAS_UPCOMING_APPOINTMENT.
+  """
+  bookAppointment(input: BookAppointmentInput!): Appointment!
+
+  """
+  Moves the appointment to another slot with the same doctor. RECEPTIONIST, ADMIN.
+  Errors: APPOINTMENT_NOT_FOUND, APPOINTMENT_NOT_CHANGEABLE, SLOT_NOT_AVAILABLE, SLOT_ALREADY_BOOKED,
+  PATIENT_ALREADY_HAS_UPCOMING_APPOINTMENT.
+  """
+  rescheduleAppointment(input: RescheduleAppointmentInput!): Appointment!
+
+  """
+  RECEPTIONIST, ADMIN.
+  Errors: APPOINTMENT_NOT_FOUND, APPOINTMENT_NOT_CHANGEABLE, VALIDATION_FAILED.
+  """
+  cancelAppointment(input: CancelAppointmentInput!): Appointment!
+
+  """
+  Replaces the whole weekly schedule. Booked appointments are not affected. ADMIN.
+  Errors: DOCTOR_NOT_FOUND, VALIDATION_FAILED.
+  """
+  updateDoctorSchedule(input: UpdateDoctorScheduleInput!): Doctor!
+
+  """
+  Blocks the time and cancels the BOOKED appointments inside it, with the reason "Doctor unavailable". ADMIN.
+  Errors: DOCTOR_NOT_FOUND, VALIDATION_FAILED.
+  """
+  markDoctorUnavailable(input: MarkDoctorUnavailableInput!): MarkDoctorUnavailableResult!
+
+  """
+  Opens the time again and returns the removed ID. Appointments it cancelled stay cancelled. ADMIN.
+  Errors: UNAVAILABILITY_NOT_FOUND.
+  """
+  removeDoctorUnavailability(id: ID!): ID!
+}
+
+# ---- Identity and settings
+
+type Me {
+  "The staff ID, not the Keycloak ID."
+  id: ID!
+  staffCode: String!
+  firstName: String!
+  lastName: String!
+  email: String!
+  phone: String!
+  designation: String!
+  department: String!
+  dateOfJoining: LocalDate!
+  experienceYears: Float!
+  "Read from the access token."
+  roles: [Role!]!
+}
+
+type StaffRef {
+  id: ID!
+  name: String!
+}
+
+type ClinicSettings {
+  "IANA name, for example Asia/Kolkata."
+  timeZone: String!
+  slotMinutes: Int!
+  "Today in the clinic time zone."
+  today: LocalDate!
+  "The last date that can be booked: 15 days after today."
+  lastBookableDate: LocalDate!
+}
+
+type PageInfo {
+  "Starts at 1."
+  page: Int!
+  "At most 100."
+  pageSize: Int!
+  totalItems: Int!
+  totalPages: Int!
+}
+
+# ---- Patients
+
+type Patient {
+  id: ID!
+  "For example P000101."
+  patientCode: String!
+  firstName: String!
+  lastName: String!
+  dateOfBirth: LocalDate!
+  email: String!
+  "E.164, for example +919876543210."
+  phone: String!
+  createdAt: DateTime!
+}
+
+type PatientPage {
+  items: [Patient!]!
+  pageInfo: PageInfo!
+}
+
+input RegisterPatientInput {
+  "1 to 50 letters, spaces, hyphens or apostrophes."
+  firstName: String!
+  "Same rules as firstName."
+  lastName: String!
+  "Not in the future and at most 120 years ago."
+  dateOfBirth: LocalDate!
+  "At most 254 characters. Stored in lowercase."
+  email: String!
+  "A 10-digit Indian mobile number starting with 6 to 9, or a number with a + country code."
+  phone: String!
+}
+
+# ---- Doctors
+
+type Doctor {
+  id: ID!
+  "For example D201."
+  doctorCode: String!
+  name: String!
+  specialization: String!
+  active: Boolean!
+  "Ordered by weekday from MON, then by start time."
+  weeklySchedule: [ScheduleBlock!]!
+}
+
+type ScheduleBlock {
+  day: Weekday!
+  start: LocalTime!
+  end: LocalTime!
+}
+
+"Times fall on :00 or :30, `end` is after `start`, and blocks on the same day do not overlap."
+input ScheduleBlockInput {
+  day: Weekday!
+  start: LocalTime!
+  end: LocalTime!
+}
+
+input UpdateDoctorScheduleInput {
+  doctorId: ID!
+  weeklySchedule: [ScheduleBlockInput!]!
+}
+
+type DayAvailability {
+  date: LocalDate!
+  freeCount: Int!
+  "Every slot in the doctor's hours that day, free or not, in time order."
+  slots: [Slot!]!
+}
+
+type Slot {
+  "Send this back as `startTime` when booking or rescheduling."
+  startTime: DateTime!
+  endTime: DateTime!
+  status: SlotStatus!
+}
+
+type DoctorUnavailability {
+  id: ID!
+  doctorId: ID!
+  date: LocalDate!
+  "Null, together with endTime, for the whole day."
+  startTime: LocalTime
+  endTime: LocalTime
+  reason: String!
+  createdAt: DateTime!
+}
+
+input MarkDoctorUnavailableInput {
+  doctorId: ID!
+  "Today or later."
+  date: LocalDate!
+  "On :00 or :30. Leave out both times for the whole day."
+  startTime: LocalTime
+  endTime: LocalTime
+  "1 to 200 characters."
+  reason: String!
+}
+
+type MarkDoctorUnavailableResult {
+  unavailability: DoctorUnavailability!
+  cancelledAppointments: [Appointment!]!
+}
+
+# ---- Appointments
+
+"Patient and doctor names are copies made at booking time."
+type Appointment {
+  id: ID!
+  "For example A000042."
+  appointmentCode: String!
+  patientId: ID!
+  patientCode: String!
+  patientName: String!
+  doctorId: ID!
+  doctorCode: String!
+  doctorName: String!
+  startTime: DateTime!
+  endTime: DateTime!
+  status: AppointmentStatus!
+  cancellationReason: String
+  cancelledAt: DateTime
+  "Oldest first. Empty when it was never moved."
+  rescheduleHistory: [RescheduleEntry!]!
+  createdAt: DateTime!
+}
+
+type RescheduleEntry {
+  fromStart: DateTime!
+  toStart: DateTime!
+  at: DateTime!
+  by: StaffRef!
+}
+
+type AppointmentPage {
+  items: [Appointment!]!
+  pageInfo: PageInfo!
+}
+
+"All conditions must match. A condition that is left out matches everything."
+input AppointmentFilter {
+  "First date to include."
+  dateFrom: LocalDate
+  "Last date to include."
+  dateTo: LocalDate
+  doctorId: ID
+  statuses: [AppointmentStatus!]
+  "Part of the patient name (case-insensitive), or a whole appointment or patient code."
+  search: String
+}
+
+input BookAppointmentInput {
+  patientId: ID!
+  doctorId: ID!
+  "A FREE slot's startTime."
+  startTime: DateTime!
+}
+
+input RescheduleAppointmentInput {
+  appointmentId: ID!
+  "A FREE slot's startTime."
+  newStartTime: DateTime!
+}
+
+input CancelAppointmentInput {
+  appointmentId: ID!
+  "At most 200 characters."
+  reason: String
+}
+
+# ---- Notifications
+
+type Notification {
+  id: ID!
+  type: NotificationType!
+  appointmentId: ID!
+  appointmentCode: String!
+  patientCode: String!
+  doctorCode: String!
+  message: String!
+  createdAt: DateTime!
+}
+
+type NotificationPage {
+  items: [Notification!]!
+  pageInfo: PageInfo!
+}

@@ -1,0 +1,23 @@
+{
+  "name": "clinics",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "setup": "pnpm install && pnpm setup:env && pnpm build:contracts && pnpm infra:up && pnpm seed",
+    "setup:env": "node scripts/create-env.mjs",
+    "infra:up": "docker compose up -d --wait",
+    "infra:down": "docker compose down",
+    "infra:reset": "docker compose down -v && docker compose up -d --wait && pnpm seed",
+    "seed": "pnpm --filter @clinic/api seed && pnpm --filter @clinic/worker topology",
+    "build:contracts": "pnpm --filter @clinic/contracts build",
+    "codegen": "pnpm --filter @clinic/contracts codegen",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "dev": "pnpm build:contracts && pnpm -r --parallel dev"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.3"
+  }
+}
