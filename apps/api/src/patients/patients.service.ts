@@ -77,13 +77,13 @@ export class PatientsService {
     const check = (field: 'email' | 'phone', value: string, message: string) => {
       const match = matches.find((patient) => patient[field] === value);
       if (match) {
-        errors.add(field, message, FieldErrorCode.ALREADY_REGISTERED, {
+        errors.add(field, `${message} (${match.patientCode}).`, FieldErrorCode.ALREADY_REGISTERED, {
           existingPatient: { id: match._id, patientCode: match.patientCode },
         });
       }
     };
-    check('email', email, 'This email address is already registered.');
-    check('phone', phone, 'This mobile number is already registered.');
+    check('email', email, 'This email address is already registered');
+    check('phone', phone, 'This mobile number is already registered');
     errors.throwIfAny();
   }
 }

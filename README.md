@@ -2,7 +2,7 @@
 
 Clinic appointment management system. The rules are in [docs/requirements.md](docs/requirements.md) and the data model is in [docs/database-design.md](docs/database-design.md).
 
-**Status:** the API and the notification worker are complete. The web app is in progress.
+**Status:** the web app, the API and the notification worker are complete and run together locally.
 
 ## Run it locally
 
