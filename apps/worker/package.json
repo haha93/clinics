@@ -7,16 +7,23 @@
     "dev": "tsx watch --env-file=../../.env src/main.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node --env-file=../../.env dist/main.js",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
-    "topology": "tsx --env-file=../../.env src/topology.cli.ts"
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/tsconfig.json",
+    "topology": "tsx --env-file=../../.env src/topology.cli.ts",
+    "test": "NODE_OPTIONS='--experimental-vm-modules --disable-warning=ExperimentalWarning' jest"
   },
   "dependencies": {
     "@clinic/contracts": "workspace:*",
     "@google-cloud/pubsub": "^6.5.2",
+    "luxon": "^3.7.2",
     "mongodb": "^7.10.1"
   },
   "devDependencies": {
+    "@jest/globals": "^30.5.2",
+    "@swc/core": "^1.16.31",
+    "@swc/jest": "^0.2.39",
+    "@types/luxon": "^3.7.6",
     "@types/node": "^24.0.0",
+    "jest": "^30.5.2",
     "tsx": "^4.23.16"
   }
 }

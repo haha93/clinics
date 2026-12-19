@@ -2,7 +2,7 @@
 
 Clinic appointment management system. The rules are in [docs/requirements.md](docs/requirements.md) and the data model is in [docs/database-design.md](docs/database-design.md).
 
-**Status:** foundation only. The GraphQL contract, local infrastructure and seed data are in place. The apps are skeletons with no features yet.
+**Status:** the API and the notification worker are complete. The web app is in progress.
 
 ## Run it locally
 
@@ -26,6 +26,20 @@ Demo users are `priya.nair` (RECEPTIONIST) and `neha.joshi` (ADMIN). `pnpm setup
 Other commands: `pnpm seed` adds missing seed data, `pnpm infra:down` stops the services, and `pnpm infra:reset` **deletes the local database** and starts again.
 
 If you change the passwords in `.env` or edit the realm file, recreate Keycloak: `docker compose up -d --force-recreate --wait keycloak`.
+
+## Tests
+
+```bash
+pnpm test
+```
+
+The API and worker tests need the MongoDB container (`pnpm infra:up`). Each suite creates its own database and drops it afterwards, so your local data is not touched. They do not need Keycloak or Pub/Sub.
+
+## If events stop arriving
+
+The Pub/Sub emulator forgets its topics when it restarts. Run `pnpm seed` to create them again. Bookings made in the meantime are safe: their events wait in the `outbox` collection and are retried.
+
+An event that still fails after 25 attempts is kept with status `FAILED`. To send it again, set its `status` to `PENDING`, `attempts` to 0 and `nextAttemptAt` to now. A message the worker cannot process goes to the dead-letter topic after 5 deliveries.
 
 ## Layout
 

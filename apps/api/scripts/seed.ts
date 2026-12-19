@@ -2,43 +2,10 @@
 // records are kept as they are, so schedule edits made in the app survive.
 import { Weekday } from '@clinic/contracts';
 import { MongoClient } from 'mongodb';
-
-interface ScheduleBlock {
-  day: Weekday;
-  start: string;
-  end: string;
-}
-
-interface DoctorDoc {
-  _id: string;
-  doctorCode: string;
-  name: string;
-  specialization: string;
-  active: boolean;
-  weeklySchedule: ScheduleBlock[];
-  updatedBy: string | null;
-  updatedAt: Date;
-}
-
-interface StaffDoc {
-  _id: string;
-  staffCode: string;
-  authUserId: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone: string;
-  designation: string;
-  department: string;
-  dateOfJoining: string;
-  experienceYears: number;
-  active: boolean;
-  createdAt: Date;
-  updatedAt: Date;
-}
+import type { CounterDoc, DoctorDoc, ScheduleBlockDoc, StaffDoc } from '../src/database/documents.js';
 
 const { MON, TUE, WED, THU, FRI, SAT } = Weekday;
-const hours = (days: Weekday[], ...blocks: [start: string, end: string][]): ScheduleBlock[] =>
+const hours = (days: Weekday[], ...blocks: [start: string, end: string][]): ScheduleBlockDoc[] =>
   days.flatMap((day) => blocks.map(([start, end]) => ({ day, start, end })));
 
 const now = new Date();
@@ -108,7 +75,7 @@ const staff: StaffDoc[] = [
 ].map((person) => ({ ...person, active: true, createdAt: now, updatedAt: now }));
 
 // The last number already used, so the first patient is P000101.
-const counters = [
+const counters: CounterDoc[] = [
   { _id: 'doctor', seq: 204 },
   { _id: 'staff', seq: 2 },
   { _id: 'patient', seq: 100 },

@@ -15,6 +15,7 @@
     "codegen": "pnpm --filter @clinic/contracts codegen",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
+    "test": "pnpm build:contracts && pnpm -r test",
     "dev": "pnpm build:contracts && pnpm -r --parallel dev"
   },
   "devDependencies": {

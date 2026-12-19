@@ -110,8 +110,10 @@ Indexes:
 - `{status: 1, startTime: 1}` for status filters
 
 ### patient_doctor_locks and doctor_day_locks (concurrency helpers)
-- `patient_doctor_locks`: `{_id: "<patientId>:<doctorId>", touchedAt}`
-- `doctor_day_locks`: `{_id: "<doctorId>:<YYYY-MM-DD>", touchedAt}`
+- `patient_doctor_locks`: `{_id: "<patientId>:<doctorId>", version, touchedAt}`
+- `doctor_day_locks`: `{_id: "<doctorId>:<YYYY-MM-DD>", version, touchedAt}`
+
+Each use increments `version`. Writing an unchanged `touchedAt` would be a no-op, and a no-op causes no write conflict.
 
 ### notifications (Notification module)
 | Field | Type | Notes |
