@@ -21,6 +21,11 @@ import type {
 
 const DUPLICATE_KEY = 11000;
 const MAX_LOCK_RACES = 20;
+const CODE_FORMATS = {
+  patient: { prefix: 'P', digits: 6 },
+  appointment: { prefix: 'A', digits: 6 },
+  staff: { prefix: 'S', digits: 4 },
+};
 const SEVEN_DAYS_IN_SECONDS = 7 * 24 * 60 * 60;
 
 /** Names the indexed fields when the error is a unique index violation. */
@@ -151,13 +156,13 @@ export class Database implements OnModuleInit, OnApplicationShutdown {
    * Returns the next readable code, for example P000101. Kept out of transactions
    * so that bookings do not queue on the counter. A failed booking leaves a gap.
    */
-  async nextCode(counter: 'patient' | 'appointment'): Promise<string> {
+  async nextCode(counter: keyof typeof CODE_FORMATS): Promise<string> {
     const updated = await this.counters.findOneAndUpdate(
       { _id: counter },
       { $inc: { seq: 1 } },
       { upsert: true, returnDocument: 'after' },
     );
-    const prefix = counter === 'patient' ? 'P' : 'A';
-    return prefix + String(updated!.seq).padStart(6, '0');
+    const { prefix, digits } = CODE_FORMATS[counter];
+    return prefix + String(updated!.seq).padStart(digits, '0');
   }
 }

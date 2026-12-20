@@ -78,7 +78,7 @@ Indexes:
 | `designation`, `department` | string | |
 | `dateOfJoining` | string | `YYYY-MM-DD` |
 | `experienceYears` | number | |
-| `active` | bool | |
+| `active` | bool | `false` blocks every API call, even with a valid token |
 | `createdAt`, `updatedAt` | Date | |
 
 There is no role field: roles live only in Keycloak and are read from the token.

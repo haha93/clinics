@@ -3,6 +3,7 @@ import typeDefs from '@clinic/contracts/schema.graphql?raw';
 import type {
   Appointment,
   AppointmentFilter,
+  CreateStaffInput,
   DayAvailability,
   Doctor,
   DoctorUnavailability,
@@ -15,10 +16,11 @@ import type {
   Role,
   ScheduleBlockInput,
   Slot,
+  StaffMember,
 } from '@clinic/contracts';
 import { GraphQLError, GraphQLScalarType } from 'graphql';
 import { addDays, localDateOf, minutesOf, timeFromMinutes, todayIn, weekdayOf, WEEKDAYS, zonedToUtc } from '@/lib/dates';
-import { patientSchema } from '@/lib/validation';
+import { patientSchema, staffSchema } from '@/lib/validation';
 import { seedDoctors, seedPatients, seedStaff } from './seed';
 
 /**
@@ -73,7 +75,8 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     appointments: [] as StoredAppointment[],
     unavailability: [] as DoctorUnavailability[],
     notifications: [] as Notification[],
-    counters: { patient: 100, appointment: 0 },
+    staff: (['RECEPTIONIST', 'ADMIN'] as const).map((role) => ({ ...seedStaff[role], active: true, role })) as StaffMember[],
+    counters: { patient: 100, appointment: 0, staff: 2 },
   };
 
   const today = () => todayIn(TIME_ZONE, now());
@@ -88,6 +91,11 @@ export function createMockBackend(options: MockBackendOptions = {}) {
   const findPatient = (id: string) => state.patients.find((p) => p.id === id) ?? fail('PATIENT_NOT_FOUND', 'Patient not found.');
   const findAppointment = (id: string) =>
     state.appointments.find((a) => a.id === id) ?? fail('APPOINTMENT_NOT_FOUND', 'Appointment not found.');
+
+  const findOtherStaff = (id: string) => {
+    if (id === staff().id) fail('CANNOT_CHANGE_OWN_ACCESS', 'You can’t change your own access. Ask another admin.');
+    return state.staff.find((s) => s.id === id) ?? fail('STAFF_NOT_FOUND', 'This staff member does not exist.');
+  };
 
   const isUpcomingBooked = (a: StoredAppointment) => a.status === 'BOOKED' && new Date(a.startTime) > now();
 
@@ -395,6 +403,20 @@ export function createMockBackend(options: MockBackendOptions = {}) {
           args.pageSize,
         );
       },
+      staff: (_: unknown, args: { search?: string | null; page?: number; pageSize?: number }) => {
+        requireAdmin();
+        const q = args.search?.trim().toLowerCase();
+        const list = state.staff
+          .filter(
+            (s) =>
+              !q ||
+              `${s.firstName} ${s.lastName}`.toLowerCase().includes(q) ||
+              s.staffCode.toLowerCase() === q ||
+              s.email === q,
+          )
+          .sort((a, b) => a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName));
+        return paginate(list, args.page, args.pageSize);
+      },
     },
     Mutation: {
       registerPatient: (_: unknown, { input }: { input: RegisterPatientInput }) => registerPatient(input),
@@ -462,6 +484,32 @@ export function createMockBackend(options: MockBackendOptions = {}) {
         if (i < 0) fail('UNAVAILABILITY_NOT_FOUND', 'Time off not found.');
         state.unavailability.splice(i, 1);
         return id;
+      },
+      createStaff: (_: unknown, { input }: { input: CreateStaffInput }) => {
+        requireAdmin();
+        const parsed = staffSchema(today()).safeParse({ ...input, experienceYears: String(input.experienceYears) });
+        if (!parsed.success)
+          validationFailed(parsed.error.issues.map((i) => ({ field: String(i.path[0]), code: 'INVALID', message: i.message })));
+        if (state.staff.some((s) => s.email === parsed.data.email))
+          validationFailed([
+            { field: 'email', code: 'ALREADY_REGISTERED', message: 'Another login already uses this email address.' },
+          ]);
+        state.counters.staff += 1;
+        const created: StaffMember = { id: uuid(), staffCode: `S${pad(state.counters.staff, 4)}`, ...parsed.data, active: true };
+        state.staff.push(created);
+        return { staff: created, temporaryPassword: 'mock-temporary-password' };
+      },
+      setStaffRole: (_: unknown, { input }: { input: { staffId: string; role: Role } }) => {
+        requireAdmin();
+        const person = findOtherStaff(input.staffId);
+        person.role = input.role;
+        return person;
+      },
+      setStaffActive: (_: unknown, { input }: { input: { staffId: string; active: boolean } }) => {
+        requireAdmin();
+        const person = findOtherStaff(input.staffId);
+        person.active = input.active;
+        return person;
       },
     },
   };

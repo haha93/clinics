@@ -23,6 +23,9 @@ export const ErrorCode = {
   PATIENT_ALREADY_HAS_UPCOMING_APPOINTMENT: 'PATIENT_ALREADY_HAS_UPCOMING_APPOINTMENT',
   /** Only an upcoming BOOKED appointment can be cancelled or rescheduled. */
   APPOINTMENT_NOT_CHANGEABLE: 'APPOINTMENT_NOT_CHANGEABLE',
+  STAFF_NOT_FOUND: 'STAFF_NOT_FOUND',
+  /** Admins cannot change their own role or deactivate themselves, so one admin always remains. */
+  CANNOT_CHANGE_OWN_ACCESS: 'CANNOT_CHANGE_OWN_ACCESS',
   INTERNAL_SERVER_ERROR: 'INTERNAL_SERVER_ERROR',
 } as const;
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -30,7 +33,7 @@ export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
 export const FieldErrorCode = {
   REQUIRED: 'REQUIRED',
   INVALID: 'INVALID',
-  /** The email or mobile number belongs to another patient. */
+  /** The email or mobile number belongs to another patient, or the email to another staff member. */
   ALREADY_REGISTERED: 'ALREADY_REGISTERED',
   /** Two blocks on the same day overlap. */
   OVERLAP: 'OVERLAP',
@@ -43,7 +46,7 @@ export interface FieldError {
   code: FieldErrorCode;
   /** Ready to show next to the field. */
   message: string;
-  /** Set when code is ALREADY_REGISTERED. */
+  /** Set when code is ALREADY_REGISTERED on a patient. */
   existingPatient?: { id: string; patientCode: string };
 }
 

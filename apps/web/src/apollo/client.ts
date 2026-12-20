@@ -10,7 +10,7 @@ function cache() {
   return new InMemoryCache({
     typePolicies: {
       // Pages are fetched per argument set; keep them apart in the cache.
-      Query: { fields: { patients: { merge: false }, appointments: { merge: false }, notifications: { merge: false } } },
+      Query: { fields: { patients: { merge: false }, appointments: { merge: false }, notifications: { merge: false }, staff: { merge: false } } },
       ClinicSettings: { keyFields: [] },
       Me: { keyFields: ['id'] },
       DayAvailability: { keyFields: false },

@@ -1,6 +1,6 @@
 import { ErrorCode, FieldErrorCode } from '@clinic/contracts';
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
-import { normalizePhone } from '../src/patients/patient-input.js';
+import { normalizePhone } from '../src/common/person-input.js';
 import { Harness, REGISTER } from './harness.js';
 
 const h = new Harness();

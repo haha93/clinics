@@ -6,12 +6,14 @@ import { Toaster } from 'sonner';
 import type { AuthSession } from '@/auth/auth';
 import { SessionProvider, useSession } from '@/auth/session';
 import { AppShell } from '@/components/AppShell';
+import { AddStaffPage } from '@/pages/AddStaffPage';
 import { AppointmentsPage } from '@/pages/AppointmentsPage';
 import { BookAppointmentPage } from '@/pages/BookAppointmentPage';
 import { DoctorSchedulesPage } from '@/pages/DoctorSchedulesPage';
 import { NotificationsPage } from '@/pages/NotificationsPage';
 import { PatientsPage } from '@/pages/PatientsPage';
 import { RegisterPatientPage } from '@/pages/RegisterPatientPage';
+import { StaffPage } from '@/pages/StaffPage';
 
 /** Hides admin screens from other roles. The API enforces the same rule on every call. */
 function AdminOnly({ children }: { children: ReactNode }) {
@@ -49,6 +51,22 @@ export function AppRoutes() {
           element={
             <AdminOnly>
               <NotificationsPage />
+            </AdminOnly>
+          }
+        />
+        <Route
+          path="admin/staff"
+          element={
+            <AdminOnly>
+              <StaffPage />
+            </AdminOnly>
+          }
+        />
+        <Route
+          path="admin/staff/new"
+          element={
+            <AdminOnly>
+              <AddStaffPage />
             </AdminOnly>
           }
         />

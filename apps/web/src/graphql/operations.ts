@@ -6,6 +6,8 @@ import type {
   BookAppointmentInput,
   CancelAppointmentInput,
   ClinicSettings,
+  CreateStaffInput,
+  CreateStaffResult,
   DayAvailability,
   Doctor,
   DoctorUnavailability,
@@ -18,7 +20,11 @@ import type {
   PatientPage,
   RegisterPatientInput,
   RescheduleAppointmentInput,
+  SetStaffActiveInput,
+  SetStaffRoleInput,
   SortDirection,
+  StaffMember,
+  StaffPage,
   UpdateDoctorScheduleInput,
 } from '@clinic/contracts';
 
@@ -322,6 +328,73 @@ export const APPOINTMENT_QUERY: TypedDocumentNode<{ appointment: Appointment | n
   query Appointment($id: ID!) {
     appointment(id: $id) {
       ...AppointmentFields
+    }
+  }
+`;
+
+const STAFF_FIELDS = gql`
+  fragment StaffFields on StaffMember {
+    id
+    staffCode
+    firstName
+    lastName
+    email
+    phone
+    designation
+    department
+    dateOfJoining
+    experienceYears
+    active
+    role
+  }
+`;
+
+export const STAFF_QUERY: TypedDocumentNode<
+  { staff: StaffPage },
+  { search?: string | null; page?: number; pageSize?: number }
+> = gql`
+  ${STAFF_FIELDS}
+  query Staff($search: String, $page: Int, $pageSize: Int) {
+    staff(search: $search, page: $page, pageSize: $pageSize) {
+      items {
+        ...StaffFields
+      }
+      pageInfo {
+        page
+        pageSize
+        totalItems
+        totalPages
+      }
+    }
+  }
+`;
+
+export const CREATE_STAFF: TypedDocumentNode<{ createStaff: CreateStaffResult }, { input: CreateStaffInput }> = gql`
+  ${STAFF_FIELDS}
+  mutation CreateStaff($input: CreateStaffInput!) {
+    createStaff(input: $input) {
+      staff {
+        ...StaffFields
+      }
+      temporaryPassword
+    }
+  }
+`;
+
+export const SET_STAFF_ROLE: TypedDocumentNode<{ setStaffRole: StaffMember }, { input: SetStaffRoleInput }> = gql`
+  ${STAFF_FIELDS}
+  mutation SetStaffRole($input: SetStaffRoleInput!) {
+    setStaffRole(input: $input) {
+      ...StaffFields
+    }
+  }
+`;
+
+export const SET_STAFF_ACTIVE: TypedDocumentNode<{ setStaffActive: StaffMember }, { input: SetStaffActiveInput }> = gql`
+  ${STAFF_FIELDS}
+  mutation SetStaffActive($input: SetStaffActiveInput!) {
+    setStaffActive(input: $input) {
+      ...StaffFields
     }
   }
 `;

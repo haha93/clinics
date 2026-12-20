@@ -17,6 +17,7 @@ export const notFound = {
   patient: () => new ClinicError(ErrorCode.PATIENT_NOT_FOUND, 'This patient does not exist.'),
   doctor: () => new ClinicError(ErrorCode.DOCTOR_NOT_FOUND, 'This doctor does not exist.'),
   appointment: () => new ClinicError(ErrorCode.APPOINTMENT_NOT_FOUND, 'This appointment does not exist.'),
+  staff: () => new ClinicError(ErrorCode.STAFF_NOT_FOUND, 'This staff member does not exist.'),
   unavailability: () => new ClinicError(ErrorCode.UNAVAILABILITY_NOT_FOUND, 'This time off does not exist.'),
 };
 

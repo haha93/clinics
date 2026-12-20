@@ -69,6 +69,26 @@ describe('admin-only operations', () => {
       unavailable,
     ],
     ['removeDoctorUnavailability', 'mutation { removeDoctorUnavailability(id: "x") }', {}],
+    ['staff', '{ staff { items { role } } }', {}],
+    [
+      'createStaff',
+      'mutation ($input: CreateStaffInput!) { createStaff(input: $input) { temporaryPassword } }',
+      {
+        input: {
+          firstName: '',
+          lastName: '',
+          email: '',
+          phone: '',
+          designation: '',
+          department: '',
+          dateOfJoining: '',
+          experienceYears: 0,
+          role: 'ADMIN',
+        },
+      },
+    ],
+    ['setStaffRole', 'mutation { setStaffRole(input: { staffId: "x", role: ADMIN }) { id } }', {}],
+    ['setStaffActive', 'mutation { setStaffActive(input: { staffId: "x", active: false }) { id } }', {}],
   ])('refuses a receptionist on %s', async (_, query, variables) => {
     expect((await h.as('RECEPTIONIST', query, variables)).error?.code).toBe(ErrorCode.FORBIDDEN);
     expect((await h.as('ADMIN', query, variables)).error?.code).not.toBe(ErrorCode.FORBIDDEN);

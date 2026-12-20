@@ -99,6 +99,12 @@ type Query {
 
   "Newest first. ADMIN."
   notifications(type: NotificationType, page: Int = 1, pageSize: Int = 10): NotificationPage!
+
+  """
+  Sorted by last name, then first name, including deactivated people. ADMIN.
+  `search` is a case-insensitive match on first or last name, or a whole staff code or email.
+  """
+  staff(search: String, page: Int = 1, pageSize: Int = 10): StaffPage!
 }
 
 type Mutation {
@@ -145,6 +151,25 @@ type Mutation {
   Errors: UNAVAILABILITY_NOT_FOUND.
   """
   removeDoctorUnavailability(id: ID!): ID!
+
+  """
+  Creates the Keycloak login and the staff profile. ADMIN.
+  Errors: VALIDATION_FAILED, including ALREADY_REGISTERED on `email`.
+  """
+  createStaff(input: CreateStaffInput!): CreateStaffResult!
+
+  """
+  Replaces the person's role in Keycloak. A signed-in person gets it when their token is next
+  refreshed, within 5 minutes. ADMIN.
+  Errors: STAFF_NOT_FOUND, CANNOT_CHANGE_OWN_ACCESS.
+  """
+  setStaffRole(input: SetStaffRoleInput!): StaffMember!
+
+  """
+  Deactivating blocks the person at once and disables their login. Nothing is deleted. ADMIN.
+  Errors: STAFF_NOT_FOUND, CANNOT_CHANGE_OWN_ACCESS.
+  """
+  setStaffActive(input: SetStaffActiveInput!): StaffMember!
 }
 
 # ---- Identity and settings
@@ -376,4 +401,64 @@ type Notification {
 type NotificationPage {
   items: [Notification!]!
   pageInfo: PageInfo!
+}
+
+# ---- Staff
+
+type StaffMember {
+  id: ID!
+  "For example S0003."
+  staffCode: String!
+  firstName: String!
+  lastName: String!
+  "Also what the person signs in with."
+  email: String!
+  phone: String!
+  designation: String!
+  department: String!
+  dateOfJoining: LocalDate!
+  experienceYears: Float!
+  active: Boolean!
+  "Read from Keycloak. Null when the login is gone or has no clinic role."
+  role: Role
+}
+
+type StaffPage {
+  items: [StaffMember!]!
+  pageInfo: PageInfo!
+}
+
+input CreateStaffInput {
+  "Same rules as for a patient."
+  firstName: String!
+  lastName: String!
+  "At most 254 characters. Stored in lowercase."
+  email: String!
+  "A 10-digit Indian mobile number starting with 6 to 9, or a number with a + country code."
+  phone: String!
+  "1 to 100 characters."
+  designation: String!
+  "1 to 100 characters."
+  department: String!
+  "Not in the future."
+  dateOfJoining: LocalDate!
+  "0 to 70."
+  experienceYears: Float!
+  role: Role!
+}
+
+type CreateStaffResult {
+  staff: StaffMember!
+  "Returned only here and never stored. The person must change it when they first sign in."
+  temporaryPassword: String!
+}
+
+input SetStaffRoleInput {
+  staffId: ID!
+  role: Role!
+}
+
+input SetStaffActiveInput {
+  staffId: ID!
+  active: Boolean!
 }

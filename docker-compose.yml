@@ -33,11 +33,15 @@ services:
       # Filled into infra/keycloak/clinic-realm.json during the import.
       DEMO_RECEPTIONIST_PASSWORD: ${DEMO_RECEPTIONIST_PASSWORD:?run "pnpm setup:env" first}
       DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:?run "pnpm setup:env" first}
+      KEYCLOAK_STAFF_CLIENT_SECRET: ${KEYCLOAK_STAFF_CLIENT_SECRET:?run "pnpm setup:env" first}
       KC_HOSTNAME: http://localhost:8081
       KC_HEALTH_ENABLED: 'true'
     ports: ['127.0.0.1:8081:8080']
-    # No volume: the realm is imported afresh whenever the container is recreated.
-    volumes: ['./infra/keycloak:/opt/keycloak/data/import:ro']
+    # The volume keeps the logins of staff added in the app. The realm file is
+    # imported only when the volume is new.
+    volumes:
+      - 'keycloak-data:/opt/keycloak/data'
+      - './infra/keycloak:/opt/keycloak/data/import:ro'
     healthcheck:
       # The image has no curl, so ask the health endpoint through bash.
       test:
@@ -65,3 +69,4 @@ services:
 
 volumes:
   mongo-data:
+  keycloak-data:

@@ -14,6 +14,7 @@ import { CoreModule } from './core.module.js';
 import { DoctorsModule } from './doctors/doctors.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { PatientsModule } from './patients/patients.module.js';
+import { StaffModule } from './staff/staff.module.js';
 
 const schemaPath = createRequire(import.meta.url).resolve('@clinic/contracts/schema.graphql');
 const logger = new Logger('GraphQL');
@@ -47,6 +48,7 @@ function formatError(formatted: GraphQLFormattedError, error: unknown): GraphQLF
     DoctorsModule,
     AppointmentsModule,
     NotificationsModule,
+    StaffModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: GraphqlExceptionFilter }],
 })

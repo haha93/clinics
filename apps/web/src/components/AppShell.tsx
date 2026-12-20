@@ -1,4 +1,4 @@
-import { Bell, CalendarClock, CalendarPlus, LogOut, Stethoscope, UserPlus, Users } from 'lucide-react';
+import { Bell, CalendarClock, CalendarPlus, IdCard, LogOut, Stethoscope, UserPlus, Users } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router';
 import { useSession } from '@/auth/session';
 import { Button } from '@/components/ui/button';
@@ -44,6 +44,9 @@ export function AppShell() {
               </NavLink>
               <NavLink to="/admin/notifications" className={link}>
                 <Bell className="size-4" aria-hidden="true" /> Notifications
+              </NavLink>
+              <NavLink to="/admin/staff" className={link}>
+                <IdCard className="size-4" aria-hidden="true" /> Staff
               </NavLink>
             </>
           )}

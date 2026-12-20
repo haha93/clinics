@@ -9,6 +9,11 @@ export abstract class ClinicConfig {
   abstract readonly authIssuer: string;
   abstract readonly authJwksUri: string;
   abstract readonly authAudience: string;
+  abstract readonly keycloakUrl: string;
+  abstract readonly keycloakRealm: string;
+  /** The API's own Keycloak client, used to manage staff logins. */
+  abstract readonly staffClientId: string;
+  abstract readonly staffClientSecret: string;
   abstract readonly pubsubProjectId: string;
   /** How often the outbox is checked. 0 turns the relay off. */
   abstract readonly outboxPollMs: number;
@@ -36,6 +41,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ClinicConfig {
     authIssuer: required('AUTH_ISSUER'),
     authJwksUri: required('AUTH_JWKS_URI'),
     authAudience: required('AUTH_AUDIENCE'),
+    keycloakUrl: required('KEYCLOAK_URL'),
+    keycloakRealm: required('KEYCLOAK_REALM'),
+    staffClientId: required('KEYCLOAK_STAFF_CLIENT_ID'),
+    staffClientSecret: required('KEYCLOAK_STAFF_CLIENT_SECRET'),
     pubsubProjectId: required('PUBSUB_PROJECT_ID'),
     outboxPollMs: wholeNumber('OUTBOX_POLL_MS', 1000),
   };

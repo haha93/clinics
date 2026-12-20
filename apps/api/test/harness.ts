@@ -11,6 +11,7 @@ import { ClinicConfig } from '../src/config.js';
 import { Database } from '../src/database/database.js';
 import type { DoctorDoc, StaffDoc } from '../src/database/documents.js';
 import { EventPublisher } from '../src/outbox/event-publisher.js';
+import { FakeKeycloak } from './fake-keycloak.js';
 
 const ISSUER = 'http://issuer.test/realms/clinic';
 const AUDIENCE = 'clinic-api';
@@ -37,11 +38,12 @@ export class FakePublisher {
 
 /**
  * The real app over HTTP, with its own database on the Docker MongoDB. Only the
- * clock, the Pub/Sub publisher and the identity provider's keys are replaced.
+ * clock, the Pub/Sub publisher and Keycloak are replaced.
  */
 export class Harness {
   readonly clock = { current: NOW, now: () => this.clock.current };
   readonly publisher = new FakePublisher();
+  readonly keycloak = new FakeKeycloak();
   app!: INestApplication;
   database!: Database;
   private url!: string;
@@ -61,6 +63,10 @@ export class Harness {
     });
     await new Promise<void>((resolve) => this.jwks.listen(0, '127.0.0.1', resolve));
 
+    await this.keycloak.start();
+    this.keycloak.add(this.receptionist.authUserId, ['RECEPTIONIST']);
+    this.keycloak.add(this.admin.authUserId, ['ADMIN']);
+
     const config: ClinicConfig = {
       mongoUri: `mongodb://localhost:27017/clinic_test_${randomUUID().slice(0, 8)}?replicaSet=rs0`,
       timeZone: 'Asia/Kolkata',
@@ -68,6 +74,10 @@ export class Harness {
       authIssuer: ISSUER,
       authAudience: AUDIENCE,
       authJwksUri: `http://127.0.0.1:${(this.jwks.address() as AddressInfo).port}/`,
+      keycloakUrl: this.keycloak.url,
+      keycloakRealm: 'clinic',
+      staffClientId: 'staff-client',
+      staffClientSecret: 'staff-secret',
       pubsubProjectId: 'test',
       outboxPollMs: 0,
     };
@@ -84,11 +94,13 @@ export class Harness {
     this.url = `http://127.0.0.1:${(this.app.getHttpServer().address() as AddressInfo).port}/graphql`;
     this.database = this.app.get(Database);
     await this.database.staff.insertMany([this.receptionist, this.admin]);
+    await this.database.db.collection<{ _id: string; seq: number }>('counters').insertOne({ _id: 'staff', seq: 2 });
   }
 
   async stop() {
     await this.database.db.dropDatabase();
     await this.app.close();
+    await this.keycloak.stop();
     await new Promise((resolve) => this.jwks.close(resolve));
   }
 

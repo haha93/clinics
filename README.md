@@ -21,11 +21,13 @@ pnpm dev     # web, API and worker with reload
 | MongoDB | `localhost:27017`, replica set `rs0`, no login, this machine only |
 | Pub/Sub emulator | `localhost:8085`, project `clinic-local` |
 
-Demo users are `priya.nair` (RECEPTIONIST) and `neha.joshi` (ADMIN). `pnpm setup:env` generates their passwords into `.env`, which git ignores.
+Demo users are `priya.nair` (RECEPTIONIST) and `neha.joshi` (ADMIN). `pnpm setup:env` generates their passwords into `.env`, which git ignores. Run it again after pulling changes: it adds new settings and keeps the ones you have.
 
-Other commands: `pnpm seed` adds missing seed data, `pnpm infra:down` stops the services, and `pnpm infra:reset` **deletes the local database** and starts again.
+Admins add people on the **Staff** page. The new person signs in with their email and the temporary password shown there, then chooses their own.
 
-If you change the passwords in `.env` or edit the realm file, recreate Keycloak: `docker compose up -d --force-recreate --wait keycloak`.
+Other commands: `pnpm seed` adds missing seed data, `pnpm infra:down` stops the services, and `pnpm infra:reset` **deletes the local database and all logins** and starts again.
+
+Keycloak reads the realm file and the passwords in `.env` only when its volume is new. After changing either, use `pnpm infra:reset`, or make the same change in the Keycloak console.
 
 ## Tests
 

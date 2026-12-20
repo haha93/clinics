@@ -14,7 +14,7 @@ Out of scope: medical records, diagnoses, prescriptions, histories, insurance an
 | Role | Can do |
 |---|---|
 | RECEPTIONIST | Register, list and search patients; view doctors and free slots; book, reschedule, cancel and list appointments |
-| ADMIN | Everything a receptionist can, plus edit doctor weekly schedules, mark doctor unavailability, and view notifications |
+| ADMIN | Everything a receptionist can, plus edit doctor weekly schedules, mark doctor unavailability, view notifications, and manage staff |
 | DOCTOR (future) | Not in this build. The data model supports it through `doctors.authUserId` |
 
 The backend enforces every permission. Hiding UI controls is only a convenience.
@@ -84,7 +84,11 @@ The backend enforces every permission. Hiding UI controls is only a convenience.
 - The API validates the JWT signature against Keycloak's published keys (JWKS), and checks the issuer, audience and expiry.
 - Role guards run on every GraphQL resolver.
 - Staff profile and HR data (name, contact, designation, department, date of joining, experience) lives in a Mongo `staff` collection, linked by `authUserId`, which is the Keycloak `sub`. Staff records store no role.
-- Staff and demo users are seeded. A `me` query returns the logged-in person's profile and roles. A staff management UI is future work.
+- Staff and demo users are seeded. A `me` query returns the logged-in person's profile and roles.
+- Admins manage staff in the app: list, add, change role, deactivate and reactivate. The API does this through the Keycloak Admin API, with its own confidential client that may only manage users in the `clinic` realm.
+  - A new person gets a temporary password, shown once to the admin, and must change it at first sign-in.
+  - Deactivating blocks the person on their next request. A role change reaches a signed-in person when their token is refreshed, within 5 minutes.
+  - Admins cannot change their own role or deactivate themselves.
 
 ## 4. Deliverables (from the brief)
 
@@ -101,7 +105,7 @@ The backend enforces every permission. Hiding UI controls is only a convenience.
 
 ## 5. Future improvements already identified
 - A DOCTOR role and doctor login, using `doctors.authUserId`.
-- Staff management UI, with Keycloak users created through its admin API.
+- Editing staff profiles and resetting a password from the app.
 - Recurring time off and holiday calendars.
 - Real email and SMS delivery.
 

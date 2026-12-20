@@ -88,6 +88,32 @@ export type ClinicSettings = {
   today: Scalars['LocalDate']['output'];
 };
 
+export type CreateStaffInput = {
+  /** Not in the future. */
+  dateOfJoining: Scalars['LocalDate']['input'];
+  /** 1 to 100 characters. */
+  department: Scalars['String']['input'];
+  /** 1 to 100 characters. */
+  designation: Scalars['String']['input'];
+  /** At most 254 characters. Stored in lowercase. */
+  email: Scalars['String']['input'];
+  /** 0 to 70. */
+  experienceYears: Scalars['Float']['input'];
+  /** Same rules as for a patient. */
+  firstName: Scalars['String']['input'];
+  lastName: Scalars['String']['input'];
+  /** A 10-digit Indian mobile number starting with 6 to 9, or a number with a + country code. */
+  phone: Scalars['String']['input'];
+  role: Role;
+};
+
+export type CreateStaffResult = {
+  __typename?: 'CreateStaffResult';
+  staff: StaffMember;
+  /** Returned only here and never stored. The person must change it when they first sign in. */
+  temporaryPassword: Scalars['String']['output'];
+};
+
 export type DayAvailability = {
   __typename?: 'DayAvailability';
   date: Scalars['LocalDate']['output'];
@@ -168,6 +194,11 @@ export type Mutation = {
    */
   cancelAppointment: Appointment;
   /**
+   * Creates the Keycloak login and the staff profile. ADMIN.
+   * Errors: VALIDATION_FAILED, including ALREADY_REGISTERED on `email`.
+   */
+  createStaff: CreateStaffResult;
+  /**
    * Blocks the time and cancels the BOOKED appointments inside it, with the reason "Doctor unavailable". ADMIN.
    * Errors: DOCTOR_NOT_FOUND, VALIDATION_FAILED.
    */
@@ -189,6 +220,17 @@ export type Mutation = {
    */
   rescheduleAppointment: Appointment;
   /**
+   * Deactivating blocks the person at once and disables their login. Nothing is deleted. ADMIN.
+   * Errors: STAFF_NOT_FOUND, CANNOT_CHANGE_OWN_ACCESS.
+   */
+  setStaffActive: StaffMember;
+  /**
+   * Replaces the person's role in Keycloak. A signed-in person gets it when their token is next
+   * refreshed, within 5 minutes. ADMIN.
+   * Errors: STAFF_NOT_FOUND, CANNOT_CHANGE_OWN_ACCESS.
+   */
+  setStaffRole: StaffMember;
+  /**
    * Replaces the whole weekly schedule. Booked appointments are not affected. ADMIN.
    * Errors: DOCTOR_NOT_FOUND, VALIDATION_FAILED.
    */
@@ -203,6 +245,11 @@ export type MutationBookAppointmentArgs = {
 
 export type MutationCancelAppointmentArgs = {
   input: CancelAppointmentInput;
+};
+
+
+export type MutationCreateStaffArgs = {
+  input: CreateStaffInput;
 };
 
 
@@ -223,6 +270,16 @@ export type MutationRemoveDoctorUnavailabilityArgs = {
 
 export type MutationRescheduleAppointmentArgs = {
   input: RescheduleAppointmentInput;
+};
+
+
+export type MutationSetStaffActiveArgs = {
+  input: SetStaffActiveInput;
+};
+
+
+export type MutationSetStaffRoleArgs = {
+  input: SetStaffRoleInput;
 };
 
 
@@ -317,6 +374,11 @@ export type Query = {
    * `search` is a case-insensitive match on first or last name, or a whole patient code.
    */
   patients: PatientPage;
+  /**
+   * Sorted by last name, then first name, including deactivated people. ADMIN.
+   * `search` is a case-insensitive match on first or last name, or a whole staff code or email.
+   */
+  staff: StaffPage;
 };
 
 
@@ -373,6 +435,13 @@ export type QueryPatientsArgs = {
   search?: InputMaybe<Scalars['String']['input']>;
 };
 
+
+export type QueryStaffArgs = {
+  page?: InputMaybe<Scalars['Int']['input']>;
+  pageSize?: InputMaybe<Scalars['Int']['input']>;
+  search?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type RegisterPatientInput = {
   /** Not in the future and at most 120 years ago. */
   dateOfBirth: Scalars['LocalDate']['input'];
@@ -420,6 +489,16 @@ export type ScheduleBlockInput = {
   start: Scalars['LocalTime']['input'];
 };
 
+export type SetStaffActiveInput = {
+  active: Scalars['Boolean']['input'];
+  staffId: Scalars['ID']['input'];
+};
+
+export type SetStaffRoleInput = {
+  role: Role;
+  staffId: Scalars['ID']['input'];
+};
+
 export type Slot = {
   __typename?: 'Slot';
   endTime: Scalars['DateTime']['output'];
@@ -443,6 +522,31 @@ export const SortDirection = {
 } as const;
 
 export type SortDirection = typeof SortDirection[keyof typeof SortDirection];
+export type StaffMember = {
+  __typename?: 'StaffMember';
+  active: Scalars['Boolean']['output'];
+  dateOfJoining: Scalars['LocalDate']['output'];
+  department: Scalars['String']['output'];
+  designation: Scalars['String']['output'];
+  /** Also what the person signs in with. */
+  email: Scalars['String']['output'];
+  experienceYears: Scalars['Float']['output'];
+  firstName: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  lastName: Scalars['String']['output'];
+  phone: Scalars['String']['output'];
+  /** Read from Keycloak. Null when the login is gone or has no clinic role. */
+  role?: Maybe<Role>;
+  /** For example S0003. */
+  staffCode: Scalars['String']['output'];
+};
+
+export type StaffPage = {
+  __typename?: 'StaffPage';
+  items: Array<StaffMember>;
+  pageInfo: PageInfo;
+};
+
 export type StaffRef = {
   __typename?: 'StaffRef';
   id: Scalars['ID']['output'];
@@ -546,6 +650,8 @@ export type ResolversTypes = {
   Boolean: ResolverTypeWrapper<Scalars['Boolean']['output']>;
   CancelAppointmentInput: CancelAppointmentInput;
   ClinicSettings: ResolverTypeWrapper<ClinicSettings>;
+  CreateStaffInput: CreateStaffInput;
+  CreateStaffResult: ResolverTypeWrapper<CreateStaffResult>;
   DateTime: ResolverTypeWrapper<Scalars['DateTime']['output']>;
   DayAvailability: ResolverTypeWrapper<DayAvailability>;
   Doctor: ResolverTypeWrapper<Doctor>;
@@ -572,9 +678,13 @@ export type ResolversTypes = {
   Role: Role;
   ScheduleBlock: ResolverTypeWrapper<ScheduleBlock>;
   ScheduleBlockInput: ScheduleBlockInput;
+  SetStaffActiveInput: SetStaffActiveInput;
+  SetStaffRoleInput: SetStaffRoleInput;
   Slot: ResolverTypeWrapper<Slot>;
   SlotStatus: SlotStatus;
   SortDirection: SortDirection;
+  StaffMember: ResolverTypeWrapper<StaffMember>;
+  StaffPage: ResolverTypeWrapper<StaffPage>;
   StaffRef: ResolverTypeWrapper<StaffRef>;
   String: ResolverTypeWrapper<Scalars['String']['output']>;
   UpdateDoctorScheduleInput: UpdateDoctorScheduleInput;
@@ -590,6 +700,8 @@ export type ResolversParentTypes = {
   Boolean: Scalars['Boolean']['output'];
   CancelAppointmentInput: CancelAppointmentInput;
   ClinicSettings: ClinicSettings;
+  CreateStaffInput: CreateStaffInput;
+  CreateStaffResult: CreateStaffResult;
   DateTime: Scalars['DateTime']['output'];
   DayAvailability: DayAvailability;
   Doctor: Doctor;
@@ -614,7 +726,11 @@ export type ResolversParentTypes = {
   RescheduleEntry: RescheduleEntry;
   ScheduleBlock: ScheduleBlock;
   ScheduleBlockInput: ScheduleBlockInput;
+  SetStaffActiveInput: SetStaffActiveInput;
+  SetStaffRoleInput: SetStaffRoleInput;
   Slot: Slot;
+  StaffMember: StaffMember;
+  StaffPage: StaffPage;
   StaffRef: StaffRef;
   String: Scalars['String']['output'];
   UpdateDoctorScheduleInput: UpdateDoctorScheduleInput;
@@ -648,6 +764,11 @@ export type ClinicSettingsResolvers<ContextType = any, ParentType extends Resolv
   slotMinutes?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   timeZone?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   today?: Resolver<ResolversTypes['LocalDate'], ParentType, ContextType>;
+};
+
+export type CreateStaffResultResolvers<ContextType = any, ParentType extends ResolversParentTypes['CreateStaffResult'] = ResolversParentTypes['CreateStaffResult']> = {
+  staff?: Resolver<ResolversTypes['StaffMember'], ParentType, ContextType>;
+  temporaryPassword?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 };
 
 export interface DateTimeScalarConfig extends GraphQLScalarTypeConfig<ResolversTypes['DateTime'], any> {
@@ -709,10 +830,13 @@ export type MeResolvers<ContextType = any, ParentType extends ResolversParentTyp
 export type MutationResolvers<ContextType = any, ParentType extends ResolversParentTypes['Mutation'] = ResolversParentTypes['Mutation']> = {
   bookAppointment?: Resolver<ResolversTypes['Appointment'], ParentType, ContextType, RequireFields<MutationBookAppointmentArgs, 'input'>>;
   cancelAppointment?: Resolver<ResolversTypes['Appointment'], ParentType, ContextType, RequireFields<MutationCancelAppointmentArgs, 'input'>>;
+  createStaff?: Resolver<ResolversTypes['CreateStaffResult'], ParentType, ContextType, RequireFields<MutationCreateStaffArgs, 'input'>>;
   markDoctorUnavailable?: Resolver<ResolversTypes['MarkDoctorUnavailableResult'], ParentType, ContextType, RequireFields<MutationMarkDoctorUnavailableArgs, 'input'>>;
   registerPatient?: Resolver<ResolversTypes['Patient'], ParentType, ContextType, RequireFields<MutationRegisterPatientArgs, 'input'>>;
   removeDoctorUnavailability?: Resolver<ResolversTypes['ID'], ParentType, ContextType, RequireFields<MutationRemoveDoctorUnavailabilityArgs, 'id'>>;
   rescheduleAppointment?: Resolver<ResolversTypes['Appointment'], ParentType, ContextType, RequireFields<MutationRescheduleAppointmentArgs, 'input'>>;
+  setStaffActive?: Resolver<ResolversTypes['StaffMember'], ParentType, ContextType, RequireFields<MutationSetStaffActiveArgs, 'input'>>;
+  setStaffRole?: Resolver<ResolversTypes['StaffMember'], ParentType, ContextType, RequireFields<MutationSetStaffRoleArgs, 'input'>>;
   updateDoctorSchedule?: Resolver<ResolversTypes['Doctor'], ParentType, ContextType, RequireFields<MutationUpdateDoctorScheduleArgs, 'input'>>;
 };
 
@@ -768,6 +892,7 @@ export type QueryResolvers<ContextType = any, ParentType extends ResolversParent
   notifications?: Resolver<ResolversTypes['NotificationPage'], ParentType, ContextType, RequireFields<QueryNotificationsArgs, 'page' | 'pageSize'>>;
   patient?: Resolver<Maybe<ResolversTypes['Patient']>, ParentType, ContextType, RequireFields<QueryPatientArgs, 'id'>>;
   patients?: Resolver<ResolversTypes['PatientPage'], ParentType, ContextType, RequireFields<QueryPatientsArgs, 'page' | 'pageSize'>>;
+  staff?: Resolver<ResolversTypes['StaffPage'], ParentType, ContextType, RequireFields<QueryStaffArgs, 'page' | 'pageSize'>>;
 };
 
 export type RescheduleEntryResolvers<ContextType = any, ParentType extends ResolversParentTypes['RescheduleEntry'] = ResolversParentTypes['RescheduleEntry']> = {
@@ -789,6 +914,26 @@ export type SlotResolvers<ContextType = any, ParentType extends ResolversParentT
   status?: Resolver<ResolversTypes['SlotStatus'], ParentType, ContextType>;
 };
 
+export type StaffMemberResolvers<ContextType = any, ParentType extends ResolversParentTypes['StaffMember'] = ResolversParentTypes['StaffMember']> = {
+  active?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  dateOfJoining?: Resolver<ResolversTypes['LocalDate'], ParentType, ContextType>;
+  department?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  designation?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  email?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  experienceYears?: Resolver<ResolversTypes['Float'], ParentType, ContextType>;
+  firstName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  lastName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  phone?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  role?: Resolver<Maybe<ResolversTypes['Role']>, ParentType, ContextType>;
+  staffCode?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+};
+
+export type StaffPageResolvers<ContextType = any, ParentType extends ResolversParentTypes['StaffPage'] = ResolversParentTypes['StaffPage']> = {
+  items?: Resolver<Array<ResolversTypes['StaffMember']>, ParentType, ContextType>;
+  pageInfo?: Resolver<ResolversTypes['PageInfo'], ParentType, ContextType>;
+};
+
 export type StaffRefResolvers<ContextType = any, ParentType extends ResolversParentTypes['StaffRef'] = ResolversParentTypes['StaffRef']> = {
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
@@ -798,6 +943,7 @@ export type Resolvers<ContextType = any> = {
   Appointment?: AppointmentResolvers<ContextType>;
   AppointmentPage?: AppointmentPageResolvers<ContextType>;
   ClinicSettings?: ClinicSettingsResolvers<ContextType>;
+  CreateStaffResult?: CreateStaffResultResolvers<ContextType>;
   DateTime?: GraphQLScalarType;
   DayAvailability?: DayAvailabilityResolvers<ContextType>;
   Doctor?: DoctorResolvers<ContextType>;
@@ -816,6 +962,8 @@ export type Resolvers<ContextType = any> = {
   RescheduleEntry?: RescheduleEntryResolvers<ContextType>;
   ScheduleBlock?: ScheduleBlockResolvers<ContextType>;
   Slot?: SlotResolvers<ContextType>;
+  StaffMember?: StaffMemberResolvers<ContextType>;
+  StaffPage?: StaffPageResolvers<ContextType>;
   StaffRef?: StaffRefResolvers<ContextType>;
 };
 
