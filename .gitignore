@@ -7,3 +7,10 @@ coverage/
 !.env.example
 .DS_Store
 *.log
+
+# Keys and credentials
+*.pem
+*.key
+*.p12
+*-credentials.json
+service-account*.json

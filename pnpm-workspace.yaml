@@ -6,3 +6,6 @@ onlyBuiltDependencies:
 ignoredBuiltDependencies:
   - '@apollo/protobufjs'
   - protobufjs
+overrides:
+  # GHSA-c4qx-w738-7hr3: prototype pollution in 12.0.1 and earlier
+  '@graphql-tools/utils@>=10.10.1 <=12.0.1': ^12.0.2

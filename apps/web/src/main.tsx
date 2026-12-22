@@ -11,7 +11,7 @@ async function start() {
   const root = createRoot(document.getElementById('root')!);
   try {
     // Keycloak must finish (and may redirect to its login page) before anything renders.
-    const auth = await initAuth();
+    const auth = await initAuth(root);
     const client = config.useMocks
       ? createMockClient((await import('@/mocks/backend')).createMockBackend({ role: mockRole(), latencyMs: 250 }))
       : createHttpClient(auth);

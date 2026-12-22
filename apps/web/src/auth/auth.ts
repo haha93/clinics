@@ -1,5 +1,6 @@
 import type { Role } from '@clinic/contracts';
 import Keycloak from 'keycloak-js';
+import type { Root } from 'react-dom/client';
 import { config } from '@/lib/config';
 
 /** What the app needs from sign-in, whichever way it happens. */
@@ -58,6 +59,9 @@ async function keycloakSession(): Promise<AuthSession> {
   };
 }
 
-export function initAuth(): Promise<AuthSession> {
-  return config.useMocks ? Promise.resolve(mockSession()) : keycloakSession();
+export async function initAuth(root: Root): Promise<AuthSession> {
+  if (config.useMocks) return mockSession();
+  // Local only: a start page with demo sign-in buttons. Builds drop this branch and its file.
+  if (import.meta.env.DEV) return (await import('./demo')).localSignIn(root, keycloakSession);
+  return keycloakSession();
 }

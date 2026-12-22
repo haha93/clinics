@@ -9,7 +9,7 @@ Clinic Desk front end: Vite, React 19, TypeScript, Tailwind v4 with shadcn/ui-st
 | `pnpm --filter @clinic/web test` | Vitest + Testing Library, always against the mock |
 | `pnpm --filter @clinic/web typecheck` | TypeScript |
 
-Layout: `src/pages` (one file per screen), `src/components` (app pieces and `ui/` primitives), `src/graphql/operations.ts` (every query and mutation, typed from the contract), `src/lib` (dates in the clinic time zone, validation, error codes), `src/mocks` (in-memory API used by `dev:mock` and tests), `src/auth` (Keycloak sign-in and the session).
+Layout: `src/pages` (one file per screen), `src/components` (app pieces and `ui/` primitives), `src/graphql/operations.ts` (every query and mutation, typed from the contract), `src/lib` (dates in the clinic time zone, validation, error codes), `src/mocks` (in-memory API used by `dev:mock` and tests), `src/auth` (Keycloak sign-in and the session; `demo.tsx` is the local-only start page with demo buttons, served by `demo-login.ts`).
 
 Notes
 - All times are shown in the clinic time zone from the `clinic` query, whatever the browser's zone.

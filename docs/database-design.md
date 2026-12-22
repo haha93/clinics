@@ -1,6 +1,8 @@
 # Database Design (MongoDB)
 
-Status: agreed with Sasidhar on 19 Dec 2026.
+Status: agreed with Sasidhar on 19 Dec 2026. Updated 20 Dec 2026 for staff management (admins add, deactivate and change the role of staff in the app).
+
+The API creates every index below when it starts (`apps/api/src/database/database.ts`), except the `notifications` indexes, which the worker creates because it owns that collection. `createIndexes` is idempotent, so every replica can run it.
 
 ## Conventions
 - Every `_id` is a **UUID** (string, v4), and collections reference each other by these UUIDs.
@@ -81,12 +83,19 @@ Indexes:
 | `active` | bool | `false` blocks every API call, even with a valid token |
 | `createdAt`, `updatedAt` | Date | |
 
-There is no role field: roles live only in Keycloak and are read from the token.
+There is no role field: roles live only in Keycloak and are read from the token. The Staff page shows each person's role by asking the Keycloak Admin API.
+
+Who writes it:
+- The seed script adds the demo staff.
+- An ADMIN adds a person with `createStaff`. The API creates the Keycloak login first (with a temporary password and the chosen role), then inserts the profile with that login's `sub` as `authUserId`. If the insert fails, the API deletes the new login, so no login is left without a profile.
+- `setStaffActive` keeps `active` and the Keycloak login's `enabled` flag in step. Deactivating writes the profile first, then disables the login and ends its sessions. Reactivating does the reverse. Either way, if the second step fails the person stays blocked, and repeating the action finishes it.
 
 Indexes:
 - `{staffCode: 1}` unique
 - `{authUserId: 1}` unique
-- `{email: 1}` unique
+- `{email: 1}` unique. The API also checks Keycloak, which refuses a second login with the same email.
+
+The staff list is sorted by last name and first name with a case-insensitive collation. No index backs that sort, because a clinic has tens of staff, not thousands. If that changes, add `{lastName: 1, firstName: 1}` with the same collation, as on `patients`.
 
 ### appointments (Appointment module)
 | Field | Type | Notes |
@@ -148,6 +157,7 @@ Indexes:
 
 ### counters
 - `{_id: "patient" | "doctor" | "appointment" | "staff", seq}`, incremented with `findOneAndUpdate($inc, upsert)`.
+- The API hands out patient, appointment and staff codes. Doctors are seeded with fixed codes (`D201` to `D204`); the `doctor` counter is seeded so a future "add doctor" feature can continue from there.
 
 ## How concurrent requests are kept safe
 

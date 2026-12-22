@@ -1,7 +1,7 @@
 # Clinic Appointment Management System: Requirements and Decisions
 
 Source: Senior Full Stack / Solution Architect challenge.
-Status: business rules agreed on 19 Dec 2026. Architecture and tooling choices are still open (see the end of this document).
+Status: business rules agreed on 19 Dec 2026. Architecture and tooling choices are still open.
 
 ## 1. Goal
 
@@ -89,27 +89,3 @@ The backend enforces every permission. Hiding UI controls is only a convenience.
   - A new person gets a temporary password, shown once to the admin, and must change it at first sign-in.
   - Deactivating blocks the person on their next request. A role change reaches a signed-in person when their token is refreshed, within 5 minutes.
   - Admins cannot change their own role or deactivate themselves.
-
-## 4. Deliverables (from the brief)
-
-- **Code:** React patient registration, the patient list and appointment booking; GraphQL queries and mutations; MongoDB persistence; double-booking prevention; publishing and consuming events. It must include validation, error handling and automated tests.
-- **Docs:**
-  - architecture diagram (synchronous and asynchronous calls marked)
-  - database design (including concurrency)
-  - event design (sample event, versioning, retries, duplicates, recovery)
-  - security design
-  - Google Cloud and Kubernetes deployment design
-  - at least 3 ADRs in the form Context, Decision, Alternatives, Trade-offs
-- **README:** how to run the app, how to run the tests, what is implemented, what is incomplete, assumptions, limitations, improvements, and disclosure of AI assistance.
-- **Interview:** walk through and defend the design, then make a live change.
-
-## 5. Future improvements already identified
-- A DOCTOR role and doctor login, using `doctors.authUserId`.
-- Editing staff profiles and resetting a password from the app.
-- Recurring time off and holiday calendars.
-- Real email and SMS delivery.
-
-## 6. Still to decide (architecture and tooling)
-- Modular monolith versus microservices. Proposed: a monolith API plus a separate notification worker.
-- Event tool. Proposed: Google Cloud Pub/Sub, using the emulator locally.
-- Frontend: React + TypeScript with **shadcn/ui** components (chosen 19 Dec, replaces the earlier MUI proposal). Still open: test stack, deployment details, and repo hosting (GitHub mirrored to Bitbucket, or Bitbucket directly).

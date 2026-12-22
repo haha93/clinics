@@ -21,7 +21,9 @@ pnpm dev     # web, API and worker with reload
 | MongoDB | `localhost:27017`, replica set `rs0`, no login, this machine only |
 | Pub/Sub emulator | `localhost:8085`, project `clinic-local` |
 
-Demo users are `priya.nair` (RECEPTIONIST) and `neha.joshi` (ADMIN). `pnpm setup:env` generates their passwords into `.env`, which git ignores. Run it again after pulling changes: it adds new settings and keeps the ones you have.
+The web app opens with two one-click buttons: **Demo admin** (`neha.joshi`) and **Demo user** (`priya.nair`, a receptionist). The choice is kept per browser tab, so you can show both roles side by side. The buttons exist only under `pnpm dev`: the dev server (`apps/web/demo-login.ts`) signs the demo user in, and a production build contains none of it.
+
+To use the normal Keycloak page instead, choose **Sign in with a username and password**. Demo users are `priya.nair` (RECEPTIONIST) and `neha.joshi` (ADMIN). `pnpm setup:env` generates their passwords into `.env`, which git ignores. Run it again after pulling changes: it adds new settings and keeps the ones you have.
 
 Admins add people on the **Staff** page. The new person signs in with their email and the temporary password shown there, then chooses their own.
 
