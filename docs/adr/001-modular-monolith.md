@@ -13,7 +13,7 @@ Notification is different in nature. It reacts to appointment changes, must neve
 
 ## Decision
 
-- Build **one NestJS GraphQL API** (`apps/api`) split into modules: Auth, Clinic, Patients, Doctors, Appointments, Outbox, Notifications (read side) and Staff. Modules talk through injected services. They share one database and one deployable.
+- Build **one NestJS GraphQL API** (`apps/api`) split into modules: Auth, Clinic, Patients, Doctors, Appointments, Outbox, Notifications (read side) and Staff. They share one database and one deployable, and a module may read another module's collection when a rule or a view needs it.
 - Build the **notification worker as a separate process** (`apps/worker`) that consumes appointment events from Pub/Sub and is the only writer of the `notifications` collection.
 - Keep the shared contract (GraphQL schema, error codes, event types) in `packages/contracts`, in one pnpm monorepo.
 
@@ -35,10 +35,10 @@ What we gain:
 What we give up:
 
 - The API modules scale together. If one module (say, availability queries) became hot, we would scale the whole API. At clinic scale this is cheap.
-- Module boundaries are enforced by convention and code review, not by the network. A careless change could read another module's collection directly.
+- Module boundaries are enforced by convention and code review, not by the network. Some modules already read each other's collections directly: Appointments reads patients, doctors and staff, and Doctors reads appointments.
 - One deployable means one release train for all API modules.
 
 ## Consequences
 
-- If the system grows (many clinics, separate teams), the seams are ready: Notifications is already a separate process and data owner, and Patients is the next candidate because it is referenced by ID and its data is copied into appointments at booking time. Extracting a module means giving it its own database and replacing service calls with GraphQL or events.
+- If the system grows (many clinics, separate teams), the seams are ready: Notifications is already a separate process and data owner, and Patients is the next candidate because it is referenced by ID and its data is copied into appointments at booking time. Extracting a module means giving it its own database and replacing direct reads of its collection with GraphQL calls or events.
 - A lint rule (for example `eslint-plugin-boundaries`) could later make module boundaries a build failure instead of a convention.

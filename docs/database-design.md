@@ -1,6 +1,6 @@
 # Database Design (MongoDB)
 
-Status: agreed with Sasidhar on 19 Dec 2026. Updated 20 Dec 2026 for staff management (admins add, deactivate and change the role of staff in the app).
+Status: settled on 19 Dec 2026. Updated 20 Dec 2026 for staff management (admins add, deactivate and change the role of staff in the app).
 
 The API creates every index below when it starts (`apps/api/src/database/database.ts`), except the `notifications` indexes, which the worker creates because it owns that collection. `createIndexes` is idempotent, so every replica can run it.
 
@@ -37,7 +37,9 @@ Indexes:
 - `{patientCode: 1}` unique
 - `{email: 1}` unique
 - `{phone: 1}` unique
-- `{lastName: 1, firstName: 1}` with collation `{locale: "en", strength: 2}`, for case-insensitive search and sorting
+- `{lastName: 1, firstName: 1}` with collation `{locale: "en", strength: 2}`, for case-insensitive sorting
+
+Name search does not use an index to narrow the results. It matches text anywhere in the first or last name with a case-insensitive regular expression, so MongoDB checks every patient. That is acceptable for one clinic. At a larger scale, use Atlas Search or a prefix search on a normalized name field.
 
 ### doctors (Appointment module, seeded)
 | Field | Type | Notes |
@@ -117,6 +119,8 @@ Indexes:
 - `{startTime: 1}` for the list and date filters
 - `{patientId: 1, doctorId: 1, startTime: 1}` for the one-upcoming-per-doctor check
 - `{status: 1, startTime: 1}` for status filters
+
+Two appointment list filters have no index of their own. A doctor filter can use the unique index only when the status filter is `BOOKED`, because that index is partial. A patient name search matches anywhere in `patientName`, so it checks every appointment that the other filters leave.
 
 ### patient_doctor_locks and doctor_day_locks (concurrency helpers)
 - `patient_doctor_locks`: `{_id: "<patientId>:<doctorId>", version, touchedAt}`

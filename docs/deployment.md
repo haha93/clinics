@@ -23,7 +23,7 @@ flowchart TB
 
   subgraph region["One region, e.g. asia-south1 (Mumbai)"]
     gcs["Cloud Storage bucket<br/>+ Cloud CDN: React build"]
-    api["clinic-api<br/>Cloud Run (min 1, autoscaled)"]
+    api["clinic-api<br/>Cloud Run (always-on CPU, min 1, autoscaled)"]
     worker["clinic-worker<br/>Cloud Run (always-on CPU, min 1)"]
     kc["Keycloak<br/>Cloud Run (min 1) or GKE"]
     sql[("Cloud SQL Postgres<br/>HA, private IP")]
@@ -54,7 +54,7 @@ Choices:
 
 - **Region** `asia-south1` (Mumbai), because the clinic's time zone is IST and patient data should stay in-country. Atlas runs in the same GCP region so database calls stay low-latency and private.
 - **Web on Cloud Storage + Cloud CDN.** The app is static after the build, so it needs no server. Hashed asset file names are cached for a year; `index.html` is served with `Cache-Control: no-cache` so a new release is picked up at once.
-- **API and worker on Cloud Run.** No cluster to run, scale to load, revisions with traffic splitting for rollback. GKE (below) is the alternative once there are more services or a platform team.
+- **API and worker on Cloud Run.** No cluster to run, scale to load, revisions with traffic splitting for rollback. GKE (below) is the alternative once there are more services or a platform team. **Both need always-on CPU** (instance-based billing). The API runs the outbox relay in the background, and with request-based billing Cloud Run gives it almost no CPU between requests. Events would then wait in the outbox until the next request.
 - **Keycloak** in production mode (`kc.sh start --optimized`) on Cloud Run with min instances 1, or as a StatefulSet on GKE when it needs more than one node (Keycloak's clustered cache needs pod-to-pod networking, which GKE gives more easily). Its data is in Cloud SQL Postgres with high availability.
 - **Private networking.** A VPC with Serverless VPC Access (or Direct VPC egress) from Cloud Run to Cloud SQL's private IP and Atlas's Private Service Connect endpoint. Nothing in the data tier has a public IP.
 
@@ -130,10 +130,10 @@ Cloud Run uses the startup and liveness probes from the same endpoints.
 
 | Part | How it scales | Notes |
 |---|---|---|
-| API | Horizontally. It is stateless: the token is checked per request and the JWKS cache is per process. | Cloud Run: concurrency 80, min 1 instance (avoids cold starts at the front desk), max 10 to protect Atlas connections. GKE: HPA on CPU (target 70%), 2 to 10 pods. |
-| Outbox relay | Runs in every API replica. | Safe because each event is claimed atomically. More replicas add publish throughput. If polling load on MongoDB matters at large scale, run the relay in one dedicated deployment instead. |
+| API | Horizontally. It is stateless: the token is checked per request and the JWKS cache is per process. | Cloud Run: always-on CPU, concurrency 80, min 1 instance (avoids cold starts at the front desk and keeps the outbox relay running), max 10 to protect Atlas connections. GKE: HPA on CPU (target 70%), 2 to 10 pods. |
+| Outbox relay | Runs in every API replica. | Needs CPU between requests, so the API uses always-on CPU on Cloud Run. Safe because each event is claimed atomically. More replicas add publish throughput. If polling load on MongoDB matters at large scale, run the relay in one dedicated deployment instead. |
 | Worker | Horizontally. Pub/Sub spreads messages across subscribers. | Scale on subscription backlog (`num_undelivered_messages`): KEDA's Pub/Sub scaler on GKE, or min 1 / max 3 on Cloud Run. The unique `eventId` index keeps parallel consumers correct. |
-| MongoDB | Atlas vertical scaling (M10 → M30), auto-scaling storage; read-heavy lists can use secondary reads later. | All list and filter queries are indexed. Sharding is far off; if it came, `doctorId` is the natural shard key for appointments, because the double-booking index starts with it. |
+| MongoDB | Atlas vertical scaling (M10 → M30), auto-scaling storage; read-heavy lists can use secondary reads later. | The common list and filter queries are indexed. Patient name search is not, so it is the first query to improve (see [database design](database-design.md#patients-patient-module)). Sharding is far off; if it came, `doctorId` is the natural shard key for appointments, because the double-booking index starts with it. |
 | Pub/Sub | Managed, no capacity to plan at clinic volumes. | |
 | Keycloak | 1 instance is enough for one clinic; 2+ on GKE with its distributed cache for availability. | Token validation does not call Keycloak per request, so API load does not reach it. |
 | Web | CDN. | |
@@ -258,7 +258,7 @@ The worker Deployment is the same shape without a Service or HPA, with a KEDA `S
 | | Cloud Run | GKE Autopilot |
 |---|---|---|
 | Effort to run | Lowest: no cluster, no manifests beyond `service.yaml` | Cluster, manifests, Gateway, KEDA, CSI driver |
-| Fit for the API | Very good | Very good |
+| Fit for the API | Good, with always-on CPU and min 1 instance for the outbox relay | Very good |
 | Fit for the worker | Needs always-on CPU and min 1 instance (or Cloud Run worker pools) because it uses streaming pull | Natural fit for a long-running consumer |
 | Fit for Keycloak | Fine as a single instance; clustering is awkward | Better, with the Keycloak Operator |
 | Rollback | Revision traffic split, seconds | Rollout undo or GitOps revert |

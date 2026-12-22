@@ -86,7 +86,9 @@ On a machine without Mermaid rendering, the same picture in words: the browser l
 | Notifications | Read side of the `notifications` collection | ADMIN |
 | Staff | Staff list, add, change role, deactivate; talks to the Keycloak Admin API | ADMIN |
 
-Modules call each other only through injected services, never through each other's collections. Notifications is the clearest boundary: the API only reads that collection and the worker is the only writer. That is the seam along which the system could later be split into services (see [ADR 001](adr/001-modular-monolith.md)).
+The modules share one database, and some read each other's collections directly. Appointments reads `patients` and `doctors` inside the booking transaction, so its checks and the new appointment succeed or fail together, and reads `staff` to show who made a change. Doctors reads `appointments` to work out free slots, and Auth reads `staff` on every request. These boundaries are a convention, not something the code enforces.
+
+Notifications is the clearest boundary: the API only reads that collection and the worker is the only writer. That is the seam along which the system could later be split into services (see [ADR 001](adr/001-modular-monolith.md)).
 
 ## Synchronous and asynchronous communication
 
@@ -138,7 +140,7 @@ sequenceDiagram
 | Part | Local (`docker-compose.yml`, `pnpm dev`) | Proposed on Google Cloud |
 |---|---|---|
 | Web | Vite dev server, port 5173 | Static build in Cloud Storage behind Cloud CDN |
-| API | Node on the host, port 4000 | Cloud Run service, or a GKE Deployment |
+| API | Node on the host, port 4000 | Cloud Run with always-on CPU (for the outbox relay), or a GKE Deployment |
 | Worker | Node on the host | Cloud Run with an always-on instance, or a GKE Deployment |
 | MongoDB | `mongo:8.0`, single-node replica set | MongoDB Atlas dedicated cluster (3 nodes) in the same region, private endpoint |
 | Pub/Sub | Emulator | Pub/Sub |
@@ -152,12 +154,13 @@ Details are in [deployment.md](deployment.md).
 - **Correctness under concurrency.** Double-booking is prevented by a unique partial index, which holds across any number of API replicas. Per-patient and per-day lock documents serialize the rules that an index cannot express. See [database design](database-design.md#how-concurrent-requests-are-kept-safe).
 - **Reliability.** The transactional outbox means an appointment is never saved without its event, or the event sent for a booking that rolled back. The worker is idempotent, so redelivery is harmless. See [event design](event-design.md).
 - **Security.** Every GraphQL operation must declare its roles; one without a declaration is refused. Roles come only from the verified token. See [security](security.md).
-- **Scalability.** The API and worker are stateless and scale out. MongoDB indexes cover every list and filter. The relay can run in every API replica because it claims events atomically.
+- **Scalability.** The API and worker are stateless and scale out. Indexes cover the common lists and filters, but name search checks every record (see [database design](database-design.md#patients-patient-module)). The relay can run in every API replica because it claims events atomically.
 - **Maintainability.** One typed contract (`schema.graphql`) shared by client and server, codegen for types, and module boundaries inside one repository.
 
 ## Known limits of this build
 
 - Notifications are records in MongoDB only. No email or SMS is sent.
 - The relay polls the outbox every second, so notifications arrive about a second after the booking. MongoDB change streams could replace polling.
+- Patient name search matches anywhere in the name, so it checks every patient.
 - There is no Dockerfile or Kubernetes manifest in the repository yet. The deployment is a design.
 - Event ordering across one appointment is not guaranteed (see [event design](event-design.md#ordering)).

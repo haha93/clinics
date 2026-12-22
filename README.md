@@ -2,16 +2,18 @@
 
 Clinic appointment management system. The rules are in [docs/requirements.md](docs/requirements.md) and the data model is in [docs/database-design.md](docs/database-design.md).
 
-**Status:** the web app, the API and the notification worker are complete and run together locally.
+**Status:** the web app, the API and the notification worker are complete and run together locally. See [what is incomplete](#what-is-incomplete) for what was left out.
 
 ## Run it locally
 
 You need Node 22.18 or later, pnpm 10 and Docker.
 
 ```bash
-pnpm setup   # install, create .env, start Docker services, seed
-pnpm dev     # web, API and worker with reload
+pnpm run setup   # install, create .env, start Docker services, seed
+pnpm dev         # web, API and worker with reload
 ```
+
+Type `run` in the first command. Plain `pnpm setup` is a command built into pnpm, and it does not install this project.
 
 | What | Where |
 |---|---|
@@ -45,16 +47,94 @@ The Pub/Sub emulator forgets its topics when it restarts. Run `pnpm seed` to cre
 
 An event that still fails after 25 attempts is kept with status `FAILED`. To send it again, set its `status` to `PENDING`, `attempts` to 0 and `nextAttemptAt` to now. A message the worker cannot process goes to the dead-letter topic after 5 deliveries.
 
-## Layout
+## Folder structure
 
-| Path | Purpose |
-|---|---|
-| `packages/contracts` | `schema/schema.graphql` is the API contract. Also holds the generated types, error codes (`src/errors.ts`) and event types (`src/events.ts`) |
-| `apps/api` | NestJS GraphQL API, and the seed script |
-| `apps/worker` | Notification consumer, and the Pub/Sub topic setup |
-| `apps/web` | React app (Vite) |
-| `infra/keycloak` | Realm import: roles, clients, demo users |
+```text
+clinics/
+├── apps/
+│   ├── api/                  NestJS GraphQL API
+│   │   ├── scripts/          Seed script for demo data
+│   │   ├── src/
+│   │   │   ├── appointments/ Book, reschedule, cancel, list, and doctor time off
+│   │   │   ├── auth/         Token checks and role guard
+│   │   │   ├── clinic/       Clinic settings query and /healthz
+│   │   │   ├── common/       Clinic time, errors, paging and shared validation
+│   │   │   ├── database/     MongoDB connection, indexes, transactions and locks
+│   │   │   ├── doctors/      Doctor list, weekly schedules and free slots
+│   │   │   ├── notifications/ Lists notifications (the worker writes them)
+│   │   │   ├── outbox/       Saves events and publishes them to Pub/Sub
+│   │   │   ├── patients/     Register, list and search
+│   │   │   └── staff/        Staff profiles and their Keycloak logins
+│   │   └── test/             API tests, run against MongoDB
+│   ├── web/                  React app (Vite)
+│   │   ├── demo-login.ts     Local-only demo sign-in, part of the dev server
+│   │   └── src/
+│   │       ├── apollo/       GraphQL client
+│   │       ├── auth/         Keycloak sign-in and the demo start page
+│   │       ├── components/   Shared pieces, with basic controls in ui/
+│   │       ├── graphql/      Every query and mutation
+│   │       ├── lib/          Dates, validation and error helpers
+│   │       ├── mocks/        In-browser API for mock mode and tests
+│   │       ├── pages/        One file per screen
+│   │       └── test/         Test setup
+│   └── worker/               Notification consumer
+│       ├── src/              Event handling and Pub/Sub topic setup
+│       └── test/
+├── packages/
+│   └── contracts/            Shared by the API, web app and worker
+│       ├── schema/           schema.graphql, the API contract
+│       └── src/              Generated types, error codes and event types
+├── infra/
+│   └── keycloak/             Realm import: roles, clients and demo users
+├── docs/                     Requirements, architecture and other design docs
+│   └── adr/                  Decision records
+├── scripts/                  create-env.mjs, which writes .env
+├── .env.example              Every setting, with secrets left blank
+└── docker-compose.yml        MongoDB, Keycloak and the Pub/Sub emulator
+```
 
 After changing the schema, run `pnpm build:contracts` to regenerate the types.
 
 For a token in scripts or tests, use the `clinic-local-cli` Keycloak client with the password grant. It exists for local use only.
+
+## Architectural assumptions
+
+- One clinic, one time zone (`CLINIC_TIMEZONE`, default `Asia/Kolkata`), and tens of staff rather than thousands.
+- Every appointment lasts 30 minutes and starts on :00 or :30. The double-booking index relies on this.
+- MongoDB runs as a replica set, because booking uses multi-document transactions.
+- Only staff sign in. Patients have no login, and doctors are seeded rather than managed in the app.
+- Events can be delivered more than once, so the worker ignores repeats.
+- Notifications are records in the database. No email or SMS is sent.
+- Only fictional data is used.
+
+The reasons behind the main choices are in the [decision records](docs/adr/README.md).
+
+## What is incomplete
+
+- **Deployment.** The [Google Cloud and Kubernetes setup](docs/deployment.md) is a design. There are no Dockerfiles, Kubernetes manifests or CI pipeline yet.
+- **Health checks.** The API has `/healthz`, which also checks MongoDB. It has no separate liveness check, and the worker has no health endpoint.
+- **Monitoring.** Logs are plain text. Structured logs, tracing, metrics and alerts are designed but not built.
+- **Tests.** There are no automated browser tests against the running system, and no tests for expired or wrong-audience tokens.
+- **Doctor login.** The data model allows for it, but there is no doctor role.
+
+## Known limitations
+
+- Searching patients by name matches any part of the name, so MongoDB checks every patient. This is fine for one clinic but would slow down with a very large patient list. Searching appointments by patient name has the same limit.
+- Notifications appear about a second after a booking, because the API polls the outbox once a second.
+- Events for one appointment can arrive out of order.
+- An event that fails 25 times has to be [sent again by hand](#if-events-stop-arriving).
+- Module boundaries in the API are a convention. Some modules read each other's collections directly (see [architecture](docs/architecture.md#api-modules)).
+- The API has no rate limiting or query cost limit of its own.
+
+## Improvements with more time
+
+1. Add Dockerfiles, a CI pipeline and the missing health checks, then deploy to a staging environment.
+2. Add browser tests for sign-in, booking, rescheduling and cancelling.
+3. Add structured logs with a request ID that follows a booking through to its notification, and alerts for failed events.
+4. Replace the name search with an indexed one, such as MongoDB Atlas Search.
+5. Enforce module boundaries with a lint rule.
+6. Limit request rate and query cost in the API.
+
+## AI assistance
+
+This project was built with AI assistance. Claude (Anthropic), used through Claude Code, helped write the code, tests and documentation. The commits it contributed to list it as a co-author.

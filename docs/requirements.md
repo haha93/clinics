@@ -1,7 +1,7 @@
 # Clinic Appointment Management System: Requirements and Decisions
 
 Source: Senior Full Stack / Solution Architect challenge.
-Status: business rules agreed on 19 Dec 2026. Architecture and tooling choices are still open.
+Status: business rules settled on 19 Dec 2026. The architecture and tooling choices are in [architecture.md](architecture.md) and the [decision records](adr/README.md).
 
 ## 1. Goal
 
