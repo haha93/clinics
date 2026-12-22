@@ -2,7 +2,7 @@
 
 Clinic appointment management system. The rules are in [docs/requirements.md](docs/requirements.md) and the data model is in [docs/database-design.md](docs/database-design.md).
 
-**Status:** the web app, the API and the notification worker are complete and run together locally. See [what is incomplete](#what-is-incomplete) for what was left out.
+**Status:** the web app, the API and the notification worker are complete and run together locally. See [what is implemented](#what-is-implemented) and [what is incomplete](#what-is-incomplete).
 
 ## Run it locally
 
@@ -96,6 +96,27 @@ clinics/
 After changing the schema, run `pnpm build:contracts` to regenerate the types.
 
 For a token in scripts or tests, use the `clinic-local-cli` Keycloak client with the password grant. It exists for local use only.
+
+## What is implemented
+
+Each feature works in the web app and is enforced by the API. The full rules are in [docs/requirements.md](docs/requirements.md).
+
+| Feature | What works |
+|---|---|
+| FR-01 Patient registration | A form with checks on every field, repeated on the server. An email or mobile number can be registered only once. |
+| FR-02 Patient list | Search by name or patient code, sorted and split into pages. |
+| FR-03 Doctors | Four seeded doctors with a specialization and weekly working hours. Free 30-minute slots are worked out from those hours. |
+| FR-04 Booking | Book a free slot up to 15 days ahead. A doctor cannot be double-booked, even by requests at the same moment, and a patient can have one upcoming appointment per doctor. |
+| FR-05 Appointment list | Filter by date, doctor and status, or search by patient name, patient code or appointment code. |
+| FR-06 Cancellation | Cancel an upcoming appointment, with an optional reason. The slot becomes free again. |
+| FR-07 Notifications | Booking, rescheduling and cancelling each publish an event to Pub/Sub. The worker records one notification per event, with retries and a dead-letter topic for failures. |
+| FR-08 Sign-in and roles | Keycloak sign-in with `RECEPTIONIST` and `ADMIN` roles. The API checks the token and role on every GraphQL operation. |
+
+Added beyond the core features:
+
+- **Rescheduling.** Move an upcoming appointment to another slot with the same doctor. The earlier times are kept.
+- **Doctor schedules and time off.** Admins edit weekly hours and mark a doctor unavailable. They see which appointments will be cancelled before confirming.
+- **Staff management.** Admins add staff, change roles, and deactivate or reactivate people.
 
 ## Architectural assumptions
 
