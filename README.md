@@ -23,7 +23,7 @@ Type `run` in the first command. Plain `pnpm setup` is a command built into pnpm
 | MongoDB | `localhost:27017`, replica set `rs0`, no login, this machine only |
 | Pub/Sub emulator | `localhost:8085`, project `clinic-local` |
 
-The web app opens with two one-click buttons: **Demo admin** (`neha.joshi`) and **Demo user** (`priya.nair`, a receptionist). The choice is kept per browser tab, so you can show both roles side by side. The buttons exist only under `pnpm dev`: the dev server (`apps/web/demo-login.ts`) signs the demo user in, and a production build contains none of it.
+The web app opens with two one-click buttons: **Demo admin** (`neha.joshi`) and **Demo user** (`priya.nair`, a receptionist). The choice is kept per browser tab, so you can show both roles side by side. The buttons exist only under `pnpm dev`: the dev server (`frontend/demo-login.ts`) signs the demo user in, and a production build contains none of it.
 
 To use the normal Keycloak page instead, choose **Sign in with a username and password**. Demo users are `priya.nair` (RECEPTIONIST) and `neha.joshi` (ADMIN). `pnpm setup:env` generates their passwords into `.env`, which git ignores. Run it again after pulling changes: it adds new settings and keeps the ones you have.
 
@@ -51,7 +51,18 @@ An event that still fails after 25 attempts is kept with status `FAILED`. To sen
 
 ```text
 clinics/
-├── apps/
+├── frontend/                 React app (Vite)
+│   ├── demo-login.ts         Local-only demo sign-in, part of the dev server
+│   └── src/
+│       ├── apollo/           GraphQL client
+│       ├── auth/             Keycloak sign-in and the demo start page
+│       ├── components/       Shared pieces, with basic controls in ui/
+│       ├── graphql/          Every query and mutation
+│       ├── lib/              Dates, validation and error helpers
+│       ├── mocks/            In-browser API for mock mode and tests
+│       ├── pages/            One file per screen
+│       └── test/             Test setup
+├── backend/
 │   ├── api/                  NestJS GraphQL API
 │   │   ├── scripts/          Seed script for demo data
 │   │   ├── src/
@@ -66,31 +77,20 @@ clinics/
 │   │   │   ├── patients/     Register, list and search
 │   │   │   └── staff/        Staff profiles and their Keycloak logins
 │   │   └── test/             API tests, run against MongoDB
-│   ├── web/                  React app (Vite)
-│   │   ├── demo-login.ts     Local-only demo sign-in, part of the dev server
-│   │   └── src/
-│   │       ├── apollo/       GraphQL client
-│   │       ├── auth/         Keycloak sign-in and the demo start page
-│   │       ├── components/   Shared pieces, with basic controls in ui/
-│   │       ├── graphql/      Every query and mutation
-│   │       ├── lib/          Dates, validation and error helpers
-│   │       ├── mocks/        In-browser API for mock mode and tests
-│   │       ├── pages/        One file per screen
-│   │       └── test/         Test setup
-│   └── worker/               Notification consumer
-│       ├── src/              Event handling and Pub/Sub topic setup
-│       └── test/
-├── packages/
-│   └── contracts/            Shared by the API, web app and worker
+│   ├── worker/               Notification consumer
+│   │   ├── src/              Event handling and Pub/Sub topic setup
+│   │   └── test/
+│   └── contracts/            Shared by the frontend, API and worker
 │       ├── schema/           schema.graphql, the API contract
 │       └── src/              Generated types, error codes and event types
-├── infra/
-│   └── keycloak/             Realm import: roles, clients and demo users
-├── docs/                     Requirements, architecture and other design docs
+├── infrastructure/
+│   ├── keycloak/             Realm import: roles, clients and demo users
+│   └── scripts/              create-env.mjs, which writes .env
+├── docs/                     Architecture, database, event, security and deployment docs
 │   └── adr/                  Decision records
-├── scripts/                  create-env.mjs, which writes .env
 ├── .env.example              Every setting, with secrets left blank
-└── docker-compose.yml        MongoDB, Keycloak and the Pub/Sub emulator
+├── docker-compose.yml        MongoDB, Keycloak and the Pub/Sub emulator
+└── README.md
 ```
 
 After changing the schema, run `pnpm build:contracts` to regenerate the types.

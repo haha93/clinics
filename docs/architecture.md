@@ -64,13 +64,13 @@ On a machine without Mermaid rendering, the same picture in words: the browser l
 
 | Component | Code | Responsibility |
 |---|---|---|
-| Web app | `apps/web` | React 19 + TypeScript (Vite), Apollo Client, shadcn/ui, keycloak-js. Screens for patients, booking, appointments, doctor schedules, notifications and staff. Has a mock mode that runs the GraphQL schema in the browser. |
-| API contract | `packages/contracts` | `schema.graphql` is the single source of truth. Codegen produces TypeScript types for the API and the web app. Also holds error codes and the event types shared by the API and the worker. |
-| GraphQL API | `apps/api` | NestJS 12 with Apollo. One deployable, split into modules (below). Stateless, so any number of replicas can run. |
-| Notification worker | `apps/worker` | A small Node.js process. Pulls appointment events from Pub/Sub and records one notification per event. Creates the Pub/Sub topology on start. |
+| Web app | `frontend` | React 19 + TypeScript (Vite), Apollo Client, shadcn/ui, keycloak-js. Screens for patients, booking, appointments, doctor schedules, notifications and staff. Has a mock mode that runs the GraphQL schema in the browser. |
+| API contract | `backend/contracts` | `schema.graphql` is the single source of truth. Codegen produces TypeScript types for the API and the web app. Also holds error codes and the event types shared by the API and the worker. |
+| GraphQL API | `backend/api` | NestJS 12 with Apollo. One deployable, split into modules (below). Stateless, so any number of replicas can run. |
+| Notification worker | `backend/worker` | A small Node.js process. Pulls appointment events from Pub/Sub and records one notification per event. Creates the Pub/Sub topology on start. |
 | MongoDB | | System of record. Runs as a replica set because booking relies on multi-document transactions. |
 | Pub/Sub | | `appointment-events` topic, `notification-worker` subscription, dead-letter topic with an inspection subscription. Locally, the Pub/Sub emulator. |
-| Keycloak | `infra/keycloak` | Realm `clinic`: logins, passwords, the `RECEPTIONIST` and `ADMIN` roles, and three clients (`clinic-web`, `clinic-staff-admin`, and `clinic-local-cli` for local scripts only). |
+| Keycloak | `infrastructure/keycloak` | Realm `clinic`: logins, passwords, the `RECEPTIONIST` and `ADMIN` roles, and three clients (`clinic-web`, `clinic-staff-admin`, and `clinic-local-cli` for local scripts only). |
 
 ### API modules
 

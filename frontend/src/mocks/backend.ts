@@ -24,7 +24,7 @@ import { patientSchema, staffSchema } from '@/lib/validation';
 import { seedDoctors, seedPatients, seedStaff } from './seed';
 
 /**
- * An in-memory stand-in for apps/api, built on the real contract schema so every query
+ * An in-memory stand-in for backend/api, built on the real contract schema so every query
  * the app sends is validated against it. It follows the business rules in docs/requirements.md
  * closely enough for UI work and tests; it is not the source of truth for those rules.
  */

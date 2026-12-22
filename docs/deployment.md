@@ -6,9 +6,9 @@ This is a design. The repository runs locally with Docker Compose; it does not y
 
 | Deployable | Built from | Runs as |
 |---|---|---|
-| `clinic-web` | `apps/web` (`vite build`) | Static files, no server |
-| `clinic-api` | `apps/api` (`nest build`) | HTTP container, port 4000: `/graphql` and `/healthz` |
-| `clinic-worker` | `apps/worker` (`tsc`) | Long-running container, no inbound traffic |
+| `clinic-web` | `frontend` (`vite build`) | Static files, no server |
+| `clinic-api` | `backend/api` (`nest build`) | HTTP container, port 4000: `/graphql` and `/healthz` |
+| `clinic-worker` | `backend/worker` (`tsc`) | Long-running container, no inbound traffic |
 | Keycloak | Official `quay.io/keycloak/keycloak` image, realm config | HTTP container |
 
 Managed services: MongoDB Atlas, Pub/Sub, Cloud SQL for PostgreSQL (Keycloak's database), Secret Manager, Artifact Registry, Cloud Logging and Monitoring.
@@ -69,8 +69,8 @@ FROM node:22-slim AS build
 WORKDIR /repo
 RUN corepack enable
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
-COPY packages ./packages
-COPY apps/api ./apps/api
+COPY backend/contracts ./backend/contracts
+COPY backend/api ./backend/api
 RUN pnpm install --frozen-lockfile \
  && pnpm --filter @clinic/contracts build \
  && pnpm --filter @clinic/api build \
@@ -96,7 +96,7 @@ Rules:
 
 ## Configuration
 
-Twelve-factor: everything that differs between environments is an environment variable, and `apps/api/src/config.ts` refuses to start if a required one is missing or invalid (for example an unknown `CLINIC_TIMEZONE`).
+Twelve-factor: everything that differs between environments is an environment variable, and `backend/api/src/config.ts` refuses to start if a required one is missing or invalid (for example an unknown `CLINIC_TIMEZONE`).
 
 | Variable | Kind | Used by |
 |---|---|---|

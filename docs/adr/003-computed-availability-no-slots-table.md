@@ -54,4 +54,4 @@ Why MongoDB rather than a relational database:
 - MongoDB must run as a replica set, even locally (single node), because the design uses multi-document transactions.
 - Fixed 30-minute slots starting on :00 or :30 are what make an equality index enough. Variable-length appointments would need overlap checks inside the doctor-day lock instead.
 - Lock documents accumulate (one per patient-doctor pair and per doctor-day). They are tiny; a TTL on `touchedAt` can clean up old ones.
-- `apps/api/test/concurrency.test.ts` covers the races: 20 patients asking for one slot (one wins), one patient asking for several times with one doctor (one wins), two reschedules into one slot, a double cancel, booking while time off is being marked, and the index refusing a second booking even with the locks bypassed.
+- `backend/api/test/concurrency.test.ts` covers the races: 20 patients asking for one slot (one wins), one patient asking for several times with one doctor (one wins), two reschedules into one slot, a double cancel, booking while time off is being marked, and the index refusing a second booking even with the locks bypassed.

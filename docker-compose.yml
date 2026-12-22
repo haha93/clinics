@@ -30,7 +30,7 @@ services:
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:?run "pnpm setup:env" first}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?run "pnpm setup:env" first}
-      # Filled into infra/keycloak/clinic-realm.json during the import.
+      # Filled into infrastructure/keycloak/clinic-realm.json during the import.
       DEMO_RECEPTIONIST_PASSWORD: ${DEMO_RECEPTIONIST_PASSWORD:?run "pnpm setup:env" first}
       DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:?run "pnpm setup:env" first}
       KEYCLOAK_STAFF_CLIENT_SECRET: ${KEYCLOAK_STAFF_CLIENT_SECRET:?run "pnpm setup:env" first}
@@ -41,7 +41,7 @@ services:
     # imported only when the volume is new.
     volumes:
       - 'keycloak-data:/opt/keycloak/data'
-      - './infra/keycloak:/opt/keycloak/data/import:ro'
+      - './infrastructure/keycloak:/opt/keycloak/data/import:ro'
     healthcheck:
       # The image has no curl, so ask the health endpoint through bash.
       test:

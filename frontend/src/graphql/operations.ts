@@ -28,7 +28,7 @@ import type {
   UpdateDoctorScheduleInput,
 } from '@clinic/contracts';
 
-/** Operations used by the web app. Types come from the contract in packages/contracts. */
+/** Operations used by the web app. Types come from the contract in backend/contracts. */
 
 export const SESSION_QUERY: TypedDocumentNode<{ me: Me; clinic: ClinicSettings }> = gql`
   query Session {

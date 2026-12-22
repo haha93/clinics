@@ -13,7 +13,7 @@ Roles are Keycloak realm roles in the `clinic` realm. MongoDB stores no roles: t
 
 ## Keycloak setup
 
-Realm `clinic` (`infra/keycloak/clinic-realm.json`):
+Realm `clinic` (`infrastructure/keycloak/clinic-realm.json`):
 
 | Client | Type | Used by | Allowed flows |
 |---|---|---|---|
@@ -52,7 +52,7 @@ Tokens are held in memory by `keycloak-js`, not in `localStorage`, which limits 
 
 ## Token validation (API)
 
-`apps/api/src/auth/token-verifier.ts` uses the `jose` library:
+`backend/api/src/auth/token-verifier.ts` uses the `jose` library:
 
 | Check | How |
 |---|---|
@@ -70,7 +70,7 @@ If Keycloak cannot be reached to fetch keys, the API answers with a server error
 
 The frontend hides buttons a role cannot use, but that is only for convenience. The backend is the only enforcement point.
 
-`AccessGuard` (`apps/api/src/auth/access.guard.ts`) is registered as a global guard, so it runs before **every** GraphQL query and mutation:
+`AccessGuard` (`backend/api/src/auth/access.guard.ts`) is registered as a global guard, so it runs before **every** GraphQL query and mutation:
 
 1. Verify the token (above). The result is cached per HTTP request, so a batched request is verified once.
 2. Read the roles the resolver declared with `@AnyStaff()` or `@AdminOnly()`. **Deny by default:** a resolver without a declaration allows no roles, so a new operation added without thinking about access is refused, not exposed.
@@ -80,7 +80,7 @@ The frontend hides buttons a role cannot use, but that is only for convenience. 
 
 The only route outside the guard is `GET /healthz`, which returns `{status: "ok"}` and nothing else.
 
-Tests in `apps/api/test/access.test.ts` and `staff.test.ts` sign tokens with a test key and check that a missing token, a token signed with another key, a login with no staff profile and a login with neither role are refused; that receptionists are refused every admin-only operation; that a deactivated person is blocked while their token is still valid; and that unexpected errors hide their details. Expired and wrong-audience tokens are rejected by `jose` but have no test of their own yet.
+Tests in `backend/api/test/access.test.ts` and `staff.test.ts` sign tokens with a test key and check that a missing token, a token signed with another key, a login with no staff profile and a login with neither role are refused; that receptionists are refused every admin-only operation; that a deactivated person is blocked while their token is still valid; and that unexpected errors hide their details. Expired and wrong-audience tokens are rejected by `jose` but have no test of their own yet.
 
 ### Staff management
 
@@ -110,7 +110,7 @@ ADMINs add staff, change their role, and deactivate or reactivate them. The API 
 | Demo user passwords | `.env` | No demo users in production |
 | Pub/Sub, Secret Manager, Cloud SQL access | Emulator, no credentials | Workload identity (per-service accounts), **no key files** |
 
-Locally, `pnpm setup:env` (`scripts/create-env.mjs`) writes `.env` from `.env.example` and fills every blank `*_PASSWORD` and `*_SECRET` with a random value. `.env` is git-ignored, and `.env.example` holds names only. Docker Compose refuses to start Keycloak if a secret is missing. All local services listen on `127.0.0.1` only.
+Locally, `pnpm setup:env` (`infrastructure/scripts/create-env.mjs`) writes `.env` from `.env.example` and fills every blank `*_PASSWORD` and `*_SECRET` with a random value. `.env` is git-ignored, and `.env.example` holds names only. Docker Compose refuses to start Keycloak if a secret is missing. All local services listen on `127.0.0.1` only.
 
 In Google Cloud:
 

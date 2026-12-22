@@ -2,7 +2,7 @@
 
 Status: settled on 19 Dec 2026. Updated 20 Dec 2026 for staff management (admins add, deactivate and change the role of staff in the app).
 
-The API creates every index below when it starts (`apps/api/src/database/database.ts`), except the `notifications` indexes, which the worker creates because it owns that collection. `createIndexes` is idempotent, so every replica can run it.
+The API creates every index below when it starts (`backend/api/src/database/database.ts`), except the `notifications` indexes, which the worker creates because it owns that collection. `createIndexes` is idempotent, so every replica can run it.
 
 ## Conventions
 - Every `_id` is a **UUID** (string, v4), and collections reference each other by these UUIDs.

@@ -13,9 +13,9 @@ Notification is different in nature. It reacts to appointment changes, must neve
 
 ## Decision
 
-- Build **one NestJS GraphQL API** (`apps/api`) split into modules: Auth, Clinic, Patients, Doctors, Appointments, Outbox, Notifications (read side) and Staff. They share one database and one deployable, and a module may read another module's collection when a rule or a view needs it.
-- Build the **notification worker as a separate process** (`apps/worker`) that consumes appointment events from Pub/Sub and is the only writer of the `notifications` collection.
-- Keep the shared contract (GraphQL schema, error codes, event types) in `packages/contracts`, in one pnpm monorepo.
+- Build **one NestJS GraphQL API** (`backend/api`) split into modules: Auth, Clinic, Patients, Doctors, Appointments, Outbox, Notifications (read side) and Staff. They share one database and one deployable, and a module may read another module's collection when a rule or a view needs it.
+- Build the **notification worker as a separate process** (`backend/worker`) that consumes appointment events from Pub/Sub and is the only writer of the `notifications` collection.
+- Keep the shared contract (GraphQL schema, error codes, event types) in `backend/contracts`, in one pnpm monorepo.
 
 ## Alternatives
 

@@ -3,8 +3,8 @@
 import { randomBytes } from 'node:crypto';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 
-const target = new URL('../.env', import.meta.url);
-const example = readFileSync(new URL('../.env.example', import.meta.url), 'utf8').replace(
+const target = new URL('../../.env', import.meta.url);
+const example = readFileSync(new URL('../../.env.example', import.meta.url), 'utf8').replace(
   /^(\w+_(?:PASSWORD|SECRET))=$/gm,
   (_, name) => `${name}=${randomBytes(12).toString('hex')}`,
 );

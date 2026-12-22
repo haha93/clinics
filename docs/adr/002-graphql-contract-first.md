@@ -10,8 +10,8 @@ The brief asks for a GraphQL API with NestJS, so the main question was not Graph
 ## Decision
 
 - **GraphQL for all client-facing operations**, served by NestJS with Apollo Server.
-- **Schema first.** `packages/contracts/schema/schema.graphql` is the single source of truth. GraphQL Code Generator produces TypeScript types that both the API resolvers and the React app import. A change to the contract that breaks either side fails the typecheck.
-- **Typed business errors.** Errors carry `extensions.code` from a fixed list (`SLOT_ALREADY_BOOKED`, `PATIENT_ALREADY_HAS_UPCOMING_APPOINTMENT`, `VALIDATION_FAILED` with `fieldErrors`, `FORBIDDEN`, ...), defined in `packages/contracts/src/errors.ts`. Unexpected errors are reduced to `INTERNAL_SERVER_ERROR` with no details.
+- **Schema first.** `backend/contracts/schema/schema.graphql` is the single source of truth. GraphQL Code Generator produces TypeScript types that both the API resolvers and the React app import. A change to the contract that breaks either side fails the typecheck.
+- **Typed business errors.** Errors carry `extensions.code` from a fixed list (`SLOT_ALREADY_BOOKED`, `PATIENT_ALREADY_HAS_UPCOMING_APPOINTMENT`, `VALIDATION_FAILED` with `fieldErrors`, `FORBIDDEN`, ...), defined in `backend/contracts/src/errors.ts`. Unexpected errors are reduced to `INTERNAL_SERVER_ERROR` with no details.
 - **Each operation documents its roles and errors** in the schema description, and the server enforces the roles (see [security](../security.md)).
 - **Offset pagination** (`page`, `pageSize`, `pageInfo { totalItems, totalPages, ... }`) because staff want page numbers and totals on lists.
 - The only non-GraphQL route is `GET /healthz`, for load balancers and probes.

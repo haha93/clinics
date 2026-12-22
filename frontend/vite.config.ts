@@ -6,7 +6,7 @@ import { demoLogin } from './demo-login.ts';
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), demoLogin()],
-  envDir: '../..',
+  envDir: '..',
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   // Keycloak and the API only accept this origin, so fail rather than move to another port.
   server: { port: 5173, strictPort: true },

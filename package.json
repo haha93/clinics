@@ -6,7 +6,7 @@
   "engines": { "node": ">=22.18" },
   "scripts": {
     "setup": "pnpm install && pnpm setup:env && pnpm build:contracts && pnpm infra:up && pnpm seed",
-    "setup:env": "node scripts/create-env.mjs",
+    "setup:env": "node infrastructure/scripts/create-env.mjs",
     "infra:up": "docker compose up -d --wait",
     "infra:down": "docker compose down",
     "infra:reset": "docker compose down -v && docker compose up -d --wait && pnpm seed",

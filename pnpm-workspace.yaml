@@ -1,6 +1,6 @@
 packages:
-  - apps/*
-  - packages/*
+  - frontend
+  - backend/*
 onlyBuiltDependencies:
   - esbuild
 ignoredBuiltDependencies:

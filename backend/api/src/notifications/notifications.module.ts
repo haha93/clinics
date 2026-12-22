@@ -5,7 +5,7 @@ import { AdminOnly } from '../auth/access.js';
 import { Paging } from '../common/paging.js';
 import { Database } from '../database/database.js';
 
-/** Read side only. apps/worker writes the records. */
+/** Read side only. backend/worker writes the records. */
 @Resolver()
 export class NotificationsResolver {
   constructor(private readonly database: Database) {}

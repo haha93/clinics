@@ -1,7 +1,7 @@
 import { fileURLToPath, URL } from 'node:url';
 import { loadEnv, type Plugin } from 'vite';
 
-/** The demo logins imported from infra/keycloak/clinic-realm.json. */
+/** The demo logins imported from infrastructure/keycloak/clinic-realm.json. */
 const DEMO_LOGINS = {
   ADMIN: { username: 'neha.joshi', passwordSetting: 'DEMO_ADMIN_PASSWORD' },
   RECEPTIONIST: { username: 'priya.nair', passwordSetting: 'DEMO_RECEPTIONIST_PASSWORD' },
@@ -19,7 +19,7 @@ export function demoLogin(): Plugin {
     name: 'clinic-demo-login',
     apply: 'serve',
     configureServer(server) {
-      const env = loadEnv(server.config.mode, fileURLToPath(new URL('../..', import.meta.url)), '');
+      const env = loadEnv(server.config.mode, fileURLToPath(new URL('..', import.meta.url)), '');
       const tokenUrl = `${env.VITE_KEYCLOAK_URL ?? 'http://localhost:8081'}/realms/${env.VITE_KEYCLOAK_REALM ?? 'clinic'}/protocol/openid-connect/token`;
 
       server.middlewares.use('/__demo-login', async (req, res) => {

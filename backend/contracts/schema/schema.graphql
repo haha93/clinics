@@ -1,4 +1,4 @@
-# The agreed API between apps/web and apps/api. Edit this file first, then run `pnpm codegen`.
+# The agreed API between frontend and backend/api. Edit this file first, then run `pnpm codegen`.
 #
 # Roles: each operation says who may call it. ADMIN may call everything.
 # Errors: expected failures are GraphQL errors. Codes and shapes are in src/errors.ts.

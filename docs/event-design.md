@@ -1,6 +1,6 @@
 # Event Design
 
-Appointment changes are published as events on Google Cloud Pub/Sub. Today there is one consumer, the notification worker, which records a notification per event. The contract lives in `packages/contracts/src/events.ts` and is shared by the publisher (the API's outbox relay) and the consumer (`apps/worker`), so both are type-checked against the same definition.
+Appointment changes are published as events on Google Cloud Pub/Sub. Today there is one consumer, the notification worker, which records a notification per event. The contract lives in `backend/contracts/src/events.ts` and is shared by the publisher (the API's outbox relay) and the consumer (`backend/worker`), so both are type-checked against the same definition.
 
 ## Events
 
@@ -95,7 +95,7 @@ The API never publishes to Pub/Sub inside a request. Instead, `OutboxService.add
 
 A booking also does not wait on Pub/Sub, so a Pub/Sub outage does not stop the clinic from booking.
 
-The relay (`apps/api/src/outbox/outbox.relay.ts`) runs inside every API replica. To keep replicas from sending the same event at the same moment, it **claims** an event with one atomic `findOneAndUpdate` that pushes `nextAttemptAt` 60 seconds into the future. Other replicas skip it until then, which is longer than the 10-second publish timeout.
+The relay (`backend/api/src/outbox/outbox.relay.ts`) runs inside every API replica. To keep replicas from sending the same event at the same moment, it **claims** an event with one atomic `findOneAndUpdate` that pushes `nextAttemptAt` 60 seconds into the future. Other replicas skip it until then, which is longer than the 10-second publish timeout.
 
 ## Retries
 

@@ -44,7 +44,7 @@ const doctors: DoctorDoc[] = [
   },
 ].map((doctor) => ({ ...doctor, active: true, updatedBy: null, updatedAt: now }));
 
-// authUserId is the user's fixed "id" in infra/keycloak/clinic-realm.json.
+// authUserId is the user's fixed "id" in infrastructure/keycloak/clinic-realm.json.
 const staff: StaffDoc[] = [
   {
     _id: 'a4f1c9d2-7e63-4d0b-8c21-91b7e5a30001',
