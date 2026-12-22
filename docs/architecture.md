@@ -162,5 +162,5 @@ Details are in [deployment.md](deployment.md).
 - Notifications are records in MongoDB only. No email or SMS is sent.
 - The relay polls the outbox every second, so notifications arrive about a second after the booking. MongoDB change streams could replace polling.
 - Patient name search matches anywhere in the name, so it checks every patient.
-- There is no Dockerfile or Kubernetes manifest in the repository yet. The deployment is a design.
+- The API and worker have Dockerfiles, but there are no Kubernetes manifests in the repository yet. The deployment is a design.
 - Event ordering across one appointment is not guaranteed (see [event design](event-design.md#ordering)).

@@ -1,0 +1,17 @@
+# Send only what the images are built from. Everything else, such as .env, stays out.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.base.json
+!backend
+
+**/node_modules
+**/dist
+**/test
+**/coverage
+**/.env*
+**/*.log
+**/*.tsbuildinfo
+**/.DS_Store
+**/Dockerfile

@@ -1,6 +1,6 @@
 # Deployment Design (Google Cloud and Kubernetes)
 
-This is a design. The repository runs locally with Docker Compose; it does not yet contain Dockerfiles, Kubernetes manifests or a CI pipeline. The sections below describe how the same three deployables would run on Google Cloud, first with Cloud Run (recommended to start) and then on Kubernetes (GKE).
+This is a design. The repository runs locally with Docker Compose; it has Dockerfiles for the API and worker, but no Kubernetes manifests or CI pipeline yet, and nothing has been deployed. The sections below describe how the same three deployables would run on Google Cloud, first with Cloud Run (recommended to start) and then on Kubernetes (GKE).
 
 ## What gets deployed
 
@@ -60,36 +60,26 @@ Choices:
 
 ## Containerization
 
-One multi-stage Dockerfile per Node app. Sketch for the API (the worker is the same with its own paths):
+Each Node app has a multi-stage Dockerfile: [`backend/api/Dockerfile`](../backend/api/Dockerfile) and [`backend/worker/Dockerfile`](../backend/worker/Dockerfile). Both are built from the repository root, because they need the shared `backend/contracts` package:
 
-```dockerfile
-# Build stage: install the whole workspace, build contracts then the API,
-# and produce a pruned production folder for just this app.
-FROM node:22-slim AS build
-WORKDIR /repo
-RUN corepack enable
-COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
-COPY backend/contracts ./backend/contracts
-COPY backend/api ./backend/api
-RUN pnpm install --frozen-lockfile \
- && pnpm --filter @clinic/contracts build \
- && pnpm --filter @clinic/api build \
- && pnpm --filter @clinic/api deploy --prod /out
-
-# Runtime stage: no compiler, no pnpm, no shell tools, non-root.
-FROM gcr.io/distroless/nodejs22-debian12:nonroot
-WORKDIR /app
-COPY --from=build /out ./
-ENV NODE_ENV=production
-EXPOSE 4000
-CMD ["dist/main.js"]
+```bash
+docker build --platform linux/amd64 -f backend/api/Dockerfile -t clinic-api .
 ```
+
+Cloud Run needs `linux/amd64` images, so the flag matters when building on an Apple silicon Mac.
+
+1. **Build stage** (`node:24-slim`): installs from the lockfile, builds the contracts and then the app, and uses `pnpm deploy` to collect that app with its production dependencies only.
+2. **Runtime stage** (`distroless/nodejs24-debian13:nonroot`): receives only `dist`, `node_modules` and `package.json`.
+
+`.dockerignore` lists what may enter the build, so `.env` and anything else in the folder stays out.
+
+The web app has no image. Its build is static files served from Cloud Storage, so a web server container would be one more thing to run and patch.
 
 Rules:
 
-- **Small, non-root images.** Distroless runtime, production dependencies only, runs as a non-root user with a read-only root filesystem.
+- **Small, non-root images.** Distroless runtime, production dependencies only, and a non-root user. Neither app writes to disk, so both run with a read-only root filesystem.
 - **One image, every environment.** No configuration is baked in. The image is tagged with the git commit SHA and promoted from staging to production unchanged.
-- **Configuration from the environment, not a file.** The `start` scripts today read `../../.env`; in the container, the platform supplies the variables, so the command is plain `node dist/main.js`.
+- **Configuration from the environment, not a file.** The `start` scripts today read `../../.env`; in the container, the platform supplies the variables, so the image runs plain `node dist/main.js`.
 - **Graceful shutdown.** Both apps already handle `SIGTERM`: the API's `enableShutdownHooks` stops the outbox relay and waits for an in-flight publish; the worker closes its subscription before closing MongoDB. The termination grace period should be at least 30 seconds.
 - **The web build** runs `vite build` in CI and uploads `dist/` to the bucket. `VITE_*` values are read at build time, so either build once per environment, or (better, to keep one artifact) have the app read a small `config.json` that each environment's bucket serves.
 - **Scanning.** Artifact Registry vulnerability scanning on push; the pipeline fails on critical findings.
@@ -268,7 +258,7 @@ The worker Deployment is the same shape without a Service or HPA, with a KEDA `S
 
 ## Before the first real deployment
 
-- Add the Dockerfiles, a liveness endpoint for the API, and a health endpoint for the worker.
+- Add a liveness endpoint for the API, and a health endpoint for the worker.
 - Make the API listen on `PORT` when it is set.
 - Production realm: real redirect URIs, no `clinic-local-cli`, MFA for admins.
 - Create Pub/Sub topology with Terraform rather than at worker start, and give the worker only subscriber rights.

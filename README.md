@@ -41,6 +41,20 @@ pnpm test
 
 The API and worker tests need the MongoDB container (`pnpm infra:up`). Each suite creates its own database and drops it afterwards, so your local data is not touched. They do not need Keycloak or Pub/Sub.
 
+## Build the container images
+
+The API and the worker each have a Dockerfile. Build both from the repository root:
+
+```bash
+docker build -f backend/api/Dockerfile -t clinic-api .
+```
+
+```bash
+docker build -f backend/worker/Dockerfile -t clinic-worker .
+```
+
+Settings come from environment variables when a container starts, and none are built into the image. The web app has no image, because it is static files after `vite build`. Local development does not use these images. See [containerization](docs/deployment.md#containerization).
+
 ## If events stop arriving
 
 The Pub/Sub emulator forgets its topics when it restarts. Run `pnpm seed` to create them again. Bookings made in the meantime are safe: their events wait in the `outbox` collection and are retried.
@@ -63,7 +77,7 @@ clinics/
 │       ├── pages/            One file per screen
 │       └── test/             Test setup
 ├── backend/
-│   ├── api/                  NestJS GraphQL API
+│   ├── api/                  NestJS GraphQL API, with its Dockerfile
 │   │   ├── scripts/          Seed script for demo data
 │   │   ├── src/
 │   │   │   ├── appointments/ Book, reschedule, cancel, list, and doctor time off
@@ -77,7 +91,7 @@ clinics/
 │   │   │   ├── patients/     Register, list and search
 │   │   │   └── staff/        Staff profiles and their Keycloak logins
 │   │   └── test/             API tests, run against MongoDB
-│   ├── worker/               Notification consumer
+│   ├── worker/               Notification consumer, with its Dockerfile
 │   │   ├── src/              Event handling and Pub/Sub topic setup
 │   │   └── test/
 │   └── contracts/            Shared by the frontend, API and worker
@@ -132,7 +146,7 @@ The reasons behind the main choices are in the [decision records](docs/adr/READM
 
 ## What is incomplete
 
-- **Deployment.** The [Google Cloud and Kubernetes setup](docs/deployment.md) is a design. There are no Dockerfiles, Kubernetes manifests or CI pipeline yet.
+- **Deployment.** The [Google Cloud and Kubernetes setup](docs/deployment.md) is a design. The API and worker have Dockerfiles, but nothing has been deployed, and there are no Kubernetes manifests or CI pipeline yet.
 - **Health checks.** The API has `/healthz`, which also checks MongoDB. It has no separate liveness check, and the worker has no health endpoint.
 - **Monitoring.** Logs are plain text. Structured logs, tracing, metrics and alerts are designed but not built.
 - **Tests.** There are no automated browser tests against the running system, and no tests for expired or wrong-audience tokens.
@@ -149,7 +163,7 @@ The reasons behind the main choices are in the [decision records](docs/adr/READM
 
 ## Improvements with more time
 
-1. Add Dockerfiles, a CI pipeline and the missing health checks, then deploy to a staging environment.
+1. Add a CI pipeline and the missing health checks, then deploy to a staging environment.
 2. Add browser tests for sign-in, booking, rescheduling and cancelling.
 3. Add structured logs with a request ID that follows a booking through to its notification, and alerts for failed events.
 4. Replace the name search with an indexed one, such as MongoDB Atlas Search.
